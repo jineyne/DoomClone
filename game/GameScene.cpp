@@ -1,6 +1,7 @@
 #include "GameScene.h"
 
 #include "actors/Enemy.h"
+#include "actors/KeyActor.h"
 #include "level/LevelGeometry.h"
 #include "actors/Player.h"
 
@@ -58,6 +59,16 @@ void DGameScene::AddEnemy(AEnemy *InEnemy)
     }
 
     Enemies.push_back(InEnemy);
+}
+
+void DGameScene::AddKey(AKeyActor *InKey)
+{
+    if (InKey == 0)
+    {
+        return;
+    }
+
+    Keys.push_back(InKey);
 }
 
 void DGameScene::ApplyHitscanDamage(const FVector3 &Origin, const FVector3 &Direction, float MaxDistance, float DamageAmount)
@@ -174,15 +185,15 @@ void DGameScene::ToggleDoorByTag(int Tag)
     }
 }
 
-void DGameScene::ToggleNearestDoor(const FVector3 &Position, float MaxDistance)
+FDoorState *DGameScene::FindNearestDoor(const FVector3 &Position, float MaxDistance)
 {
     if (MaxDistance <= 0.0f)
     {
-        return;
+        return 0;
     }
 
     float MaxDistanceSq = MaxDistance * MaxDistance;
-    int BestTag = -1;
+    int BestIndex = -1;
     float BestDistSq = MaxDistanceSq;
 
     for (size_t Index = 0; Index < Doors.size(); ++Index)
@@ -194,21 +205,63 @@ void DGameScene::ToggleNearestDoor(const FVector3 &Position, float MaxDistance)
         }
 
         float DX = Door.ClosedPosition.X - Position.X;
-        float DY = Door.ClosedPosition.Y - Position.Y;
         float DZ = Door.ClosedPosition.Z - Position.Z;
-        float DistSq = DX * DX + DY * DY + DZ * DZ;
+        float DistSq = DX * DX + DZ * DZ;
 
         if (DistSq < BestDistSq)
         {
             BestDistSq = DistSq;
-            BestTag = Door.Tag;
+            BestIndex = static_cast<int>(Index);
         }
     }
 
-    if (BestTag >= 0)
+    if (BestIndex >= 0)
     {
-        ToggleDoorByTag(BestTag);
+        return &Doors[static_cast<size_t>(BestIndex)];
     }
+
+    return 0;
+}
+
+AKeyActor *DGameScene::FindNearestKey(const FVector3 &Position, float MaxDistance)
+{
+    if (MaxDistance <= 0.0f)
+    {
+        return 0;
+    }
+
+    float MaxDistanceSq = MaxDistance * MaxDistance;
+    int BestIndex = -1;
+    float BestDistSq = MaxDistanceSq;
+
+    for (size_t Index = 0; Index < Keys.size(); ++Index)
+    {
+        AKeyActor *Key = Keys[Index];
+        if (Key == 0 || Key->IsCollected())
+        {
+            continue;
+        }
+
+        const FTransform &KeyTransform = Key->GetTransform();
+        const FVector3 &KeyPosition = KeyTransform.Position;
+
+        float DX = KeyPosition.X - Position.X;
+        float DZ = KeyPosition.Z - Position.Z;
+        float DistSq = DX * DX + DZ * DZ;
+
+        if (DistSq < BestDistSq)
+        {
+            BestDistSq = DistSq;
+            BestIndex = static_cast<int>(Index);
+        }
+    }
+
+    if (BestIndex >= 0)
+    {
+        return Keys[static_cast<size_t>(BestIndex)];
+    }
+
+    return 0;
 }
 
 bool DGameScene::IsDoorClosed(int LinedefIndex) const

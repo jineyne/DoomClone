@@ -2,10 +2,14 @@
 
 #include "scene/Actor.h"
 
+#include <string>
+#include <vector>
+
 class DInput;
 class DCamera;
 class DLevelCollision;
 class DGameScene;
+struct FDoorState;
 
 class APlayer : public AActor
 {
@@ -25,6 +29,7 @@ private:
     float WalkTime;
     bool bWasFirePressed;
     bool bWasInteractPressed;
+    std::vector<std::string> Keys;
 
 public:
     APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCollision, DGameScene *InGameScene);
@@ -32,4 +37,8 @@ public:
 
 public:
     virtual void Update(double DeltaTime) override;
+
+public:
+    void AddKey(const std::string &KeyId);
+    bool HasKey(const std::string &KeyId) const;
 };

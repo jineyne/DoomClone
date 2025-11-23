@@ -11,6 +11,7 @@
 #include "actors/Enemy.h"
 #include "actors/FloorActor.h"
 #include "actors/DoorActor.h"
+#include "actors/KeyActor.h"
 #include "actors/Player.h"
 #include "actors/WallActor.h"
 #include "window/Input.h"
@@ -310,6 +311,30 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
         }
     }
 
+    // Spawn key actors from things (type: key_<id>)
+    for (size_t ThingIndex = 0; ThingIndex < Things.size(); ++ThingIndex)
+    {
+        const FLevelThing &Thing = Things[ThingIndex];
+        if (Thing.Type.size() > 4 && Thing.Type.find("key_") == 0)
+        {
+            std::string KeyId = Thing.Type.substr(4);
+
+            DMesh *KeyMesh = Resources->GetMesh("cube");
+            DTexture *KeyTexture = Resources->LoadTexture("textures/CRATE_1D.PNG");
+
+            if (KeyMesh != 0 && KeyTexture != 0)
+            {
+                AKeyActor *KeyActor = new AKeyActor(KeyMesh, KeyTexture, Shader, KeyId);
+                FTransform KeyTransform;
+                KeyTransform.Position = FVector3(Thing.X, 1.0f, Thing.Y);
+                KeyTransform.Scale = FVector3(0.5f, 0.5f, 0.5f);
+                KeyActor->SetTransform(KeyTransform);
+                Scene->AddActor(KeyActor);
+                Scene->AddKey(KeyActor);
+            }
+        }
+    }
+
     // Simple walls from linedefs (add solid walls, portals, and doors)
     for (size_t LineIndex = 0; LineIndex < Linedefs.size(); ++LineIndex)
     {
@@ -404,6 +429,8 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
                 DoorState->OpenSpeed = LineDef.DoorSpeed > 0.0f ? LineDef.DoorSpeed : 2.0f;
                 DoorState->ClosedPosition = FVector3(OffsetX, CenterY, OffsetZ);
                 DoorState->VerticalOpenHeight = Height + 0.5f;
+                DoorState->bLocked = LineDef.bLocked;
+                DoorState->RequiredKey = LineDef.RequiredKey;
 
                 DoorState->SlideDirection = FVector3(0.0f, 0.0f, 0.0f);
                 DoorState->SlideDistance = Length;

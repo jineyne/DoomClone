@@ -61,6 +61,8 @@ public:
     int DoorTag;
     EDoorType DoorType;
     float DoorSpeed;
+    bool bLocked;
+    std::string RequiredKey;
 
 public:
     FLevelLinedef()
@@ -72,6 +74,8 @@ public:
         , DoorTag(-1)
         , DoorType(Door_None)
         , DoorSpeed(1.0f)
+        , bLocked(false)
+        , RequiredKey()
     {
     }
 };
@@ -82,12 +86,14 @@ public:
     float X;
     float Y;
     std::string Type;
+    int Tag;
 
 public:
     FLevelThing()
         : X(0.0f)
         , Y(0.0f)
         , Type()
+        , Tag(-1)
     {
     }
 };

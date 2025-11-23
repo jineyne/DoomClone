@@ -14,6 +14,7 @@ add_executable(DoomCloneGame
     actors/CeilingActor.cpp
     actors/CubeActor.cpp
     actors/DoorActor.cpp
+    actors/KeyActor.cpp
 )
 
 target_link_libraries(DoomCloneGame

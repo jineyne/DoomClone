@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "GameScene.h"
+#include "KeyActor.h"
 #include "graphics/Camera.h"
 #include "level/LevelCollision.h"
 #include "window/Input.h"
@@ -228,8 +229,60 @@ void APlayer::Update(double DeltaTime)
 
         if (GameScene != 0 && bInteractJustPressed)
         {
-            const float DoorInteractDistance = 2.0f;
-            GameScene->ToggleNearestDoor(Position, DoorInteractDistance);
+            const float InteractDistance = 2.0f;
+
+            // First try to pick up nearest key
+            AKeyActor *Key = GameScene->FindNearestKey(Position, InteractDistance);
+            if (Key != 0)
+            {
+                Key->Collect(this);
+            }
+            else
+            {
+                // If no key nearby, interact with nearest door
+                FDoorState *Door = GameScene->FindNearestDoor(Position, InteractDistance);
+                if (Door != 0)
+                {
+                    if (!Door->bLocked || HasKey(Door->RequiredKey))
+                    {
+                        GameScene->ToggleDoorByTag(Door->Tag);
+                        Door->bLocked = false;
+                    }
+                }
+            }
         }
     }
+}
+
+void APlayer::AddKey(const std::string &KeyId)
+{
+    if (KeyId.empty())
+    {
+        return;
+    }
+
+    if (HasKey(KeyId))
+    {
+        return;
+    }
+
+    Keys.push_back(KeyId);
+}
+
+bool APlayer::HasKey(const std::string &KeyId) const
+{
+    if (KeyId.empty())
+    {
+        return true;
+    }
+
+    for (size_t Index = 0; Index < Keys.size(); ++Index)
+    {
+        if (Keys[Index] == KeyId)
+        {
+            return true;
+        }
+    }
+
+    return false;
 }

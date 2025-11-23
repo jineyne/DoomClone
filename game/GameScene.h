@@ -1,5 +1,7 @@
 ﻿#pragma once
 
+#include <string>
+
 #include "scene/Scene.h"
 #include "level/LevelCollision.h"
 
@@ -9,6 +11,7 @@ class DLevelGeometry;
 class APlayer;
 class AEnemy;
 class ADoorActor;
+class AKeyActor;
 struct FVector3;
 struct FLevelLinedef;
 enum EDoorType;
@@ -28,6 +31,8 @@ public:
     float VerticalOpenHeight;
     FVector3 SlideDirection;
     float SlideDistance;
+    bool bLocked;
+    std::string RequiredKey;
 
 public:
     FDoorState()
@@ -43,6 +48,8 @@ public:
         , VerticalOpenHeight(0.0f)
         , SlideDirection()
         , SlideDistance(0.0f)
+        , bLocked(false)
+        , RequiredKey()
     {
     }
 };
@@ -55,6 +62,7 @@ private:
     APlayer *Player;
     std::vector<AEnemy *> Enemies;
     std::vector<FDoorState> Doors;
+    std::vector<AKeyActor *> Keys;
 
 public:
     DGameScene();
@@ -64,6 +72,7 @@ public:
     void SetLevel(DLevelGeometry *InGeometry, DLevelCollision *InLevelCollision);
     void SetPlayer(APlayer *InPlayer);
     void AddEnemy(AEnemy *InEnemy);
+    void AddKey(AKeyActor *InKey);
 
     void ApplyHitscanDamage(const FVector3 &Origin, const FVector3 &Direction, float MaxDistance, float DamageAmount);
 
@@ -76,7 +85,8 @@ public:
     FDoorState *FindDoorStateByLinedef(int LinedefIndex);
     void ReserveDoors(int Capacity);
     void ToggleDoorByTag(int Tag);
-    void ToggleNearestDoor(const FVector3 &Position, float MaxDistance);
+    FDoorState *FindNearestDoor(const FVector3 &Position, float MaxDistance);
+    AKeyActor *FindNearestKey(const FVector3 &Position, float MaxDistance);
 
 public:
     virtual bool IsDoorClosed(int LinedefIndex) const override;

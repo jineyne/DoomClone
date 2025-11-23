@@ -169,6 +169,14 @@ bool DLevelGeometry::LoadFromFile(const char *Path)
                 {
                     Stream >> LineDef.DoorSpeed;
                 }
+                else if (Keyword == "locked")
+                {
+                    LineDef.bLocked = true;
+                }
+                else if (Keyword == "key")
+                {
+                    Stream >> LineDef.RequiredKey;
+                }
             }
 
             Linedefs.push_back(LineDef);
@@ -181,6 +189,13 @@ bool DLevelGeometry::LoadFromFile(const char *Path)
         {
             FLevelThing Thing;
             Stream >> Thing.X >> Thing.Y >> Thing.Type;
+
+            Thing.Tag = -1;
+            int ParsedTag = -1;
+            if (Stream >> ParsedTag)
+            {
+                Thing.Tag = ParsedTag;
+            }
             Things.push_back(Thing);
         }
     }

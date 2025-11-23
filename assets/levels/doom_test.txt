@@ -84,7 +84,7 @@ line 4 3  front 0 back -1
 line 3 0  front 0 back -1
 
 ; corridor A-B (sector 1)
-line 4 5 front 1 back 0 door type vertical tag 1 speed 2.0 ; portal to Room A
+line 4 5 front 1 back 0 door type vertical tag 1 speed 2.0 locked key red ; portal to Room A
 line 6 7 front 1 back 2      ; portal to Room B
 line 4 6 front 1 back -1     ; left wall
 line 5 7 front 1 back -1     ; right wall
@@ -146,5 +146,6 @@ line 35 38 front 9 back -1   ; right top
 line 38 39 front 9 back -1   ; top
 line 39 36 front 9 back -1   ; left
 
-things 1
+things 2
 thing 3 3 player_start
+thing 3 8 key_red
