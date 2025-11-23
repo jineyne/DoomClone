@@ -70,8 +70,7 @@ void AKeyActor::Collect(APlayer *Player)
     if (GameScene != 0)
     {
         GameScene->RemoveKey(this);
-        GameScene->RemoveActor(this);
     }
 
-    delete this;
+    Destroy();
 }

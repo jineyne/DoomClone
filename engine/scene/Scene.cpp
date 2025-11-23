@@ -39,14 +39,7 @@ void DScene::RemoveActor(AActor *Actor)
         return;
     }
 
-    for (size_t Index = 0; Index < Actors.size(); ++Index)
-    {
-        if (Actors[Index] == Actor)
-        {
-            Actors.erase(Actors.begin() + static_cast<long>(Index));
-            break;
-        }
-    }
+    Actor->Destroy();
 }
 
 void DScene::UpdateActors(double DeltaTime)
@@ -54,9 +47,23 @@ void DScene::UpdateActors(double DeltaTime)
     for (size_t Index = 0; Index < Actors.size(); ++Index)
     {
         AActor *Actor = Actors[Index];
-        if (Actor != 0)
+        if (Actor != 0 && !Actor->IsPendingDestroy())
         {
             Actor->Update(DeltaTime);
+        }
+    }
+
+    for (size_t Index = 0; Index < Actors.size(); )
+    {
+        AActor *Actor = Actors[Index];
+        if (Actor != 0 && Actor->IsPendingDestroy())
+        {
+            delete Actor;
+            Actors.erase(Actors.begin() + static_cast<long>(Index));
+        }
+        else
+        {
+            ++Index;
         }
     }
 }

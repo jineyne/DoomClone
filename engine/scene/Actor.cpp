@@ -3,6 +3,7 @@
 AActor::AActor()
     : Transform()
     , bIsActive(true)
+    , bPendingDestroy(false)
 {
 }
 
@@ -20,6 +21,16 @@ void AActor::SubmitRender(DRenderer *Renderer)
     (void)Renderer;
 }
 
+void AActor::Destroy()
+{
+    bPendingDestroy = true;
+}
+
+bool AActor::IsPendingDestroy() const
+{
+    return bPendingDestroy;
+}
+
 const FTransform &AActor::GetTransform() const
 {
     return Transform;
@@ -29,4 +40,3 @@ void AActor::SetTransform(const FTransform &InTransform)
 {
     Transform = InTransform;
 }
-

@@ -9,6 +9,7 @@ class AActor
 protected:
     FTransform Transform;
     bool bIsActive;
+    bool bPendingDestroy;
 
 public:
     AActor();
@@ -17,6 +18,10 @@ public:
 public:
     virtual void Update(double DeltaTime);
     virtual void SubmitRender(DRenderer *Renderer);
+
+public:
+    void Destroy();
+    bool IsPendingDestroy() const;
 
 public:
     const FTransform &GetTransform() const;
