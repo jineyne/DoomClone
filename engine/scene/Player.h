@@ -12,10 +12,15 @@ private:
     DInput *Input;
     DCamera *Camera;
     const DLevelCollision *Collision;
-    float MoveSpeed;
+    float BaseMoveSpeed;
+    float CurrentMoveSpeed;
     float RotationSpeed;
     float YawRadians;
     float PitchRadians;
+    float MouseSensitivity;
+    float Acceleration;
+    float Deceleration;
+    float WalkTime;
 
 public:
     APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCollision);

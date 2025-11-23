@@ -12,10 +12,15 @@ APlayer::APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCo
     , Input(InInput)
     , Camera(InCamera)
     , Collision(InCollision)
-    , MoveSpeed(3.0f)
+    , BaseMoveSpeed(2.0f)
+    , CurrentMoveSpeed(0.0f)
     , RotationSpeed(2.0f)
     , YawRadians(0.0f)
     , PitchRadians(0.0f)
+    , MouseSensitivity(0.0015f)
+    , Acceleration(8.0f)
+    , Deceleration(10.0f)
+    , WalkTime(0.0f)
 {
 }
 
@@ -36,11 +41,10 @@ void APlayer::Update(double DeltaTime)
     double MouseDeltaY = 0.0;
     Input->GetMouseDelta(MouseDeltaX, MouseDeltaY);
 
-    float MouseSensitivity = 0.002f;
     YawRadians += static_cast<float>(MouseDeltaX) * MouseSensitivity;
 
     PitchRadians -= static_cast<float>(MouseDeltaY) * MouseSensitivity;
-    const float PitchLimit = 1.4f;
+    const float PitchLimit = 1.0f;
     if (PitchRadians > PitchLimit)
     {
         PitchRadians = PitchLimit;
@@ -71,31 +75,75 @@ void APlayer::Update(double DeltaTime)
 
     FVector3 Right(CosYaw, 0.0f, SinYaw);
 
-    float MoveAmount = MoveSpeed * Delta;
-
     FVector3 Position = Transform.Position;
     FVector3 DesiredPosition = Position;
+    FVector3 MoveDirection(0.0f, 0.0f, 0.0f);
 
     if (Input->IsKeyPressed(GLFW_KEY_W))
     {
-        DesiredPosition.X += FlatForward.X * MoveAmount;
-        DesiredPosition.Z += FlatForward.Z * MoveAmount;
+        MoveDirection.X += FlatForward.X;
+        MoveDirection.Z += FlatForward.Z;
     }
     if (Input->IsKeyPressed(GLFW_KEY_S))
     {
-        DesiredPosition.X -= FlatForward.X * MoveAmount;
-        DesiredPosition.Z -= FlatForward.Z * MoveAmount;
+        MoveDirection.X -= FlatForward.X;
+        MoveDirection.Z -= FlatForward.Z;
     }
     if (Input->IsKeyPressed(GLFW_KEY_A))
     {
-        DesiredPosition.X -= Right.X * MoveAmount;
-        DesiredPosition.Z -= Right.Z * MoveAmount;
+        MoveDirection.X -= Right.X;
+        MoveDirection.Z -= Right.Z;
     }
     if (Input->IsKeyPressed(GLFW_KEY_D))
     {
-        DesiredPosition.X += Right.X * MoveAmount;
-        DesiredPosition.Z += Right.Z * MoveAmount;
+        MoveDirection.X += Right.X;
+        MoveDirection.Z += Right.Z;
     }
+
+    bool bHasInput = (MoveDirection.X != 0.0f || MoveDirection.Z != 0.0f);
+
+    if (bHasInput)
+    {
+        float LenSq = MoveDirection.X * MoveDirection.X + MoveDirection.Z * MoveDirection.Z;
+        if (LenSq > 0.0001f)
+        {
+            float InvLen = 1.0f / static_cast<float>(std::sqrt(LenSq));
+            MoveDirection.X *= InvLen;
+            MoveDirection.Z *= InvLen;
+        }
+    }
+
+    float TargetSpeed = bHasInput ? BaseMoveSpeed : 0.0f;
+
+    if (CurrentMoveSpeed < TargetSpeed)
+    {
+        CurrentMoveSpeed += Acceleration * Delta;
+        if (CurrentMoveSpeed > TargetSpeed)
+        {
+            CurrentMoveSpeed = TargetSpeed;
+        }
+    }
+    else if (CurrentMoveSpeed > TargetSpeed)
+    {
+        CurrentMoveSpeed -= Deceleration * Delta;
+        if (CurrentMoveSpeed < TargetSpeed)
+        {
+            CurrentMoveSpeed = TargetSpeed;
+        }
+    }
+
+    if (CurrentMoveSpeed < 0.0f)
+    {
+        CurrentMoveSpeed = 0.0f;
+    }
+
+    FVector3 Velocity(
+        MoveDirection.X * CurrentMoveSpeed,
+        0.0f,
+        MoveDirection.Z * CurrentMoveSpeed);
+
+    DesiredPosition.X += Velocity.X * Delta;
+    DesiredPosition.Z += Velocity.Z * Delta;
 
     if (Collision != 0)
     {
@@ -113,9 +161,21 @@ void APlayer::Update(double DeltaTime)
 
     if (Camera != 0)
     {
+        float BobOffset = 0.0f;
+        if (CurrentMoveSpeed > 0.01f && bHasInput)
+        {
+            float NormalizedSpeed = CurrentMoveSpeed / BaseMoveSpeed;
+            WalkTime += Delta * NormalizedSpeed * 8.0f;
+            BobOffset = static_cast<float>(std::sin(WalkTime)) * 0.03f;
+        }
+        else
+        {
+            WalkTime = 0.0f;
+        }
+
         FVector3 CameraPosition(
             Position.X,
-            Position.Y + 0.5f,
+            Position.Y + 0.5f + BobOffset,
             Position.Z);
         Camera->SetPosition(CameraPosition);
 
