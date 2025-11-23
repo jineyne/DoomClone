@@ -36,3 +36,33 @@ void DGUIUtility::Text(const char *Format, ...)
     ImGui::TextUnformatted(Buffer);
 }
 
+double DGUIUtility::GetTime()
+{
+    return ImGui::GetTime();
+}
+
+void DGUIUtility::GetDisplaySize(float &OutWidth, float &OutHeight)
+{
+    ImGuiIO &IO = ImGui::GetIO();
+    OutWidth = IO.DisplaySize.x;
+    OutHeight = IO.DisplaySize.y;
+}
+
+void DGUIUtility::CalculateTextSize(const char *Text, float &OutWidth, float &OutHeight)
+{
+    if (Text == 0)
+    {
+        OutWidth = 0.0f;
+        OutHeight = 0.0f;
+        return;
+    }
+
+    ImVec2 Size = ImGui::CalcTextSize(Text);
+    OutWidth = Size.x;
+    OutHeight = Size.y;
+}
+
+void DGUIUtility::SetWindowFontScale(float Scale)
+{
+    ImGui::SetWindowFontScale(Scale);
+}

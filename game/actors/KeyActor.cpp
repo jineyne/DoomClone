@@ -69,6 +69,15 @@ void AKeyActor::Collect(APlayer *Player)
 
     if (GameScene != 0)
     {
+        if (!KeyId.empty())
+        {
+            GameScene->ShowHudMessage(std::string("Picked up key: ") + KeyId, 2.0);
+        }
+        else
+        {
+            GameScene->ShowHudMessage("Picked up key", 2.0);
+        }
+
         GameScene->RemoveKey(this);
     }
 

@@ -248,6 +248,17 @@ void APlayer::Update(double DeltaTime)
                         GameScene->ToggleDoorByTag(Door->Tag);
                         Door->bLocked = false;
                     }
+                    else
+                    {
+                        if (!Door->RequiredKey.empty())
+                        {
+                            GameScene->ShowHudMessage("Door is locked: \"" + Door->RequiredKey + "\" require", 2.0);
+                        }
+                        else
+                        {
+                            GameScene->ShowHudMessage("Door is locked", 2.0);
+                        }
+                    }
                 }
             }
         }

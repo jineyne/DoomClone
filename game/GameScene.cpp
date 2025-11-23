@@ -13,6 +13,9 @@ DGameScene::DGameScene()
     , Player(0)
     , Enemies()
     , Doors()
+    , Keys()
+    , HudMessage()
+    , HudMessageExpireTime(0.0)
 {
 }
 
@@ -87,6 +90,24 @@ void DGameScene::RemoveKey(AKeyActor *InKey)
             break;
         }
     }
+}
+
+void DGameScene::ShowHudMessage(const std::string &InMessage, double DurationSeconds)
+{
+    if (InMessage.empty())
+    {
+        return;
+    }
+
+    if (DurationSeconds <= 0.0)
+    {
+        DurationSeconds = 1.0;
+    }
+
+    HudMessage = InMessage;
+
+    double CurrentTime = DGUIUtility::GetTime();
+    HudMessageExpireTime = CurrentTime + DurationSeconds;
 }
 
 void DGameScene::ApplyHitscanDamage(const FVector3 &Origin, const FVector3 &Direction, float MaxDistance, float DamageAmount)
@@ -305,20 +326,34 @@ bool DGameScene::IsDoorClosed(int LinedefIndex) const
 
 void DGameScene::OnGui()
 {
-    const APlayer *GamePlayer = GetPlayer();
+    double CurrentTime = DGUIUtility::GetTime();
+    bool bHasMessage = !HudMessage.empty() && (HudMessageExpireTime <= 0.0 || CurrentTime < HudMessageExpireTime);
 
-    DGUIUtility::BeginHudWindow("HUD", 10.0f, 10.0f);
-
-    if (GamePlayer != 0)
+    if (bHasMessage)
     {
-        const FTransform &PlayerTransform = GamePlayer->GetTransform();
-        const FVector3 &Pos = PlayerTransform.Position;
-        DGUIUtility::Text("Player: (%.2f, %.2f, %.2f)", Pos.X, Pos.Y, Pos.Z);
-    }
-    else
-    {
-        DGUIUtility::Text("Player: <none>");
-    }
+        float ScreenWidth = 0.0f;
+        float ScreenHeight = 0.0f;
+        DGUIUtility::GetDisplaySize(ScreenWidth, ScreenHeight);
 
-    DGUIUtility::EndHudWindow();
+        float TextWidth = 0.0f;
+        float TextHeight = 0.0f;
+        DGUIUtility::CalculateTextSize(HudMessage.c_str(), TextWidth, TextHeight);
+
+        float X = (ScreenWidth - TextWidth) * 0.5f;
+        float Y = ScreenHeight * 0.8f;
+
+        DGUIUtility::BeginHudWindow("HUD_Message", X, Y);
+
+        DGUIUtility::SetWindowFontScale(2.0f);
+        DGUIUtility::Text("%s", HudMessage.c_str());
+        DGUIUtility::SetWindowFontScale(1.0f);
+
+        DGUIUtility::EndHudWindow();
+
+        if (HudMessageExpireTime > 0.0 && CurrentTime >= HudMessageExpireTime)
+        {
+            HudMessage.clear();
+            HudMessageExpireTime = 0.0;
+        }
+    }
 }

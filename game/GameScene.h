@@ -63,6 +63,8 @@ private:
     std::vector<AEnemy *> Enemies;
     std::vector<FDoorState> Doors;
     std::vector<AKeyActor *> Keys;
+    std::string HudMessage;
+    double HudMessageExpireTime;
 
 public:
     DGameScene();
@@ -79,6 +81,9 @@ public:
     const DLevelGeometry *GetLevelMap() const;
     const DLevelCollision *GetLevelCollision() const;
     const APlayer *GetPlayer() const;
+
+public:
+    void ShowHudMessage(const std::string &InMessage, double DurationSeconds);
 
 public:
     FDoorState *CreateDoorState();
