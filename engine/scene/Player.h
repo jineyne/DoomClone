@@ -15,6 +15,7 @@ private:
     float MoveSpeed;
     float RotationSpeed;
     float YawRadians;
+    float PitchRadians;
 
 public:
     APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCollision);

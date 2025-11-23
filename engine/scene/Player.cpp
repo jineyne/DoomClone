@@ -15,6 +15,7 @@ APlayer::APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCo
     , MoveSpeed(3.0f)
     , RotationSpeed(2.0f)
     , YawRadians(0.0f)
+    , PitchRadians(0.0f)
 {
 }
 
@@ -31,19 +32,43 @@ void APlayer::Update(double DeltaTime)
 
     float Delta = static_cast<float>(DeltaTime);
 
-    if (Input->IsKeyPressed(GLFW_KEY_Q))
+    double MouseDeltaX = 0.0;
+    double MouseDeltaY = 0.0;
+    Input->GetMouseDelta(MouseDeltaX, MouseDeltaY);
+
+    float MouseSensitivity = 0.002f;
+    YawRadians += static_cast<float>(MouseDeltaX) * MouseSensitivity;
+
+    PitchRadians -= static_cast<float>(MouseDeltaY) * MouseSensitivity;
+    const float PitchLimit = 1.4f;
+    if (PitchRadians > PitchLimit)
     {
-        YawRadians -= RotationSpeed * Delta;
+        PitchRadians = PitchLimit;
     }
-    if (Input->IsKeyPressed(GLFW_KEY_E))
+    if (PitchRadians < -PitchLimit)
     {
-        YawRadians += RotationSpeed * Delta;
+        PitchRadians = -PitchLimit;
     }
 
     float SinYaw = static_cast<float>(std::sin(YawRadians));
     float CosYaw = static_cast<float>(std::cos(YawRadians));
+    float SinPitch = static_cast<float>(std::sin(PitchRadians));
+    float CosPitch = static_cast<float>(std::cos(PitchRadians));
 
-    FVector3 Forward(SinYaw, 0.0f, -CosYaw);
+    FVector3 Forward(
+        CosPitch * SinYaw,
+        SinPitch,
+        -CosPitch * CosYaw);
+
+    FVector3 FlatForward(Forward.X, 0.0f, Forward.Z);
+    float FlatLengthSq = FlatForward.X * FlatForward.X + FlatForward.Z * FlatForward.Z;
+    if (FlatLengthSq > 0.0001f)
+    {
+        float InvLen = 1.0f / static_cast<float>(std::sqrt(FlatLengthSq));
+        FlatForward.X *= InvLen;
+        FlatForward.Z *= InvLen;
+    }
+
     FVector3 Right(CosYaw, 0.0f, SinYaw);
 
     float MoveAmount = MoveSpeed * Delta;
@@ -53,13 +78,13 @@ void APlayer::Update(double DeltaTime)
 
     if (Input->IsKeyPressed(GLFW_KEY_W))
     {
-        DesiredPosition.X += Forward.X * MoveAmount;
-        DesiredPosition.Z += Forward.Z * MoveAmount;
+        DesiredPosition.X += FlatForward.X * MoveAmount;
+        DesiredPosition.Z += FlatForward.Z * MoveAmount;
     }
     if (Input->IsKeyPressed(GLFW_KEY_S))
     {
-        DesiredPosition.X -= Forward.X * MoveAmount;
-        DesiredPosition.Z -= Forward.Z * MoveAmount;
+        DesiredPosition.X -= FlatForward.X * MoveAmount;
+        DesiredPosition.Z -= FlatForward.Z * MoveAmount;
     }
     if (Input->IsKeyPressed(GLFW_KEY_A))
     {

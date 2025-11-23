@@ -4,6 +4,12 @@ class DWindow;
 
 class DInput
 {
+private:
+    DWindow *Window;
+    double LastMouseX;
+    double LastMouseY;
+    bool bMouseInitialized;
+
 public:
     DInput();
     ~DInput();
@@ -13,8 +19,5 @@ public:
 
 public:
     bool IsKeyPressed(int Key) const;
-
-private:
-    DWindow *Window;
+    void GetMouseDelta(double &OutDeltaX, double &OutDeltaY);
 };
-

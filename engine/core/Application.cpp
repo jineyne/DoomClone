@@ -239,6 +239,7 @@ bool DApplication::Initialize()
 
     const float TileSize = 1.0f;
     const float WallHeight = 2.0f;
+    const float LayerHeight = WallHeight;
     int LayerCount = LevelMap->GetLayerCount();
     for (int LayerIndex = 0; LayerIndex < LayerCount; ++LayerIndex)
     {
@@ -247,6 +248,8 @@ bool DApplication::Initialize()
         {
             continue;
         }
+
+        float BaseY = static_cast<float>(LayerIndex) * LayerHeight;
 
         for (int Y = 0; Y < Layer->Height; ++Y)
         {
@@ -261,7 +264,7 @@ bool DApplication::Initialize()
                 {
                     AFloorActor *Floor = new AFloorActor(Mesh, Texture, Shader);
                     FTransform FloorTransform;
-                    FloorTransform.Position = FVector3(WorldX, 0.0f, WorldZ);
+                    FloorTransform.Position = FVector3(WorldX, BaseY, WorldZ);
                     FloorTransform.Scale = FVector3(1.0f, 0.1f, 1.0f);
                     Floor->SetTransform(FloorTransform);
                     Scene->AddActor(Floor);
@@ -269,7 +272,7 @@ bool DApplication::Initialize()
 
                 // Ceiling
                 {
-                    float CeilingHeight = WallHeight;
+                    float CeilingHeight = BaseY + WallHeight;
                     ACeilingActor *Ceiling = new ACeilingActor(Mesh, Texture, Shader);
                     FTransform CeilingTransform;
                     CeilingTransform.Position = FVector3(WorldX, CeilingHeight, WorldZ);
@@ -284,7 +287,7 @@ bool DApplication::Initialize()
                 }
 
                 // Wall
-                float WorldY = WallHeight * 0.5f;
+                float WorldY = BaseY + WallHeight * 0.5f;
 
                 AWallActor *WallActor = new AWallActor(Mesh, Texture, Shader);
                 FTransform Transform;
@@ -305,7 +308,7 @@ bool DApplication::Initialize()
         int SpawnTileY = LevelMap->GetPlayerTileY();
 
         PlayerPosition.X = static_cast<float>(SpawnTileX) * TileSize;
-        PlayerPosition.Y = static_cast<float>(SpawnLayer) * TileSize;
+        PlayerPosition.Y = static_cast<float>(SpawnLayer) * LayerHeight;
         PlayerPosition.Z = static_cast<float>(SpawnTileY) * TileSize;
     }
 
