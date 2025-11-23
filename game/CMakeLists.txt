@@ -6,6 +6,7 @@ project(DoomCloneGame
 add_executable(DoomCloneGame
     main.cpp
     GameSceneBuilder.cpp
+    GameScene.cpp
     actors/Player.cpp
     actors/Enemy.cpp
     actors/WallActor.cpp

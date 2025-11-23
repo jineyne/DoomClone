@@ -11,9 +11,9 @@
 #include "actors/Enemy.h"
 #include "actors/FloorActor.h"
 #include "actors/Player.h"
-#include "scene/Scene.h"
 #include "actors/WallActor.h"
 #include "window/Input.h"
+#include "GameScene.h"
 
 namespace
 {
@@ -156,7 +156,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
         return 0;
     }
 
-    DScene *Scene = new DScene();
+    DGameScene *Scene = new DGameScene();
 
     const float TileSize = 1.0f;
     const float WallHeight = 2.0f;
@@ -240,6 +240,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
     }
 
     DLevelCollision *LevelCollision = new DLevelCollision(LevelMap, TileSize, 0.3f);
+    Scene->SetLevel(LevelMap, LevelCollision);
 
     FVector3 PlayerPosition(0.0f, 0.0f, 0.0f);
     if (LevelMap->HasPlayerSpawn())
@@ -258,7 +259,9 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
         Camera->SetPosition(FVector3(PlayerPosition.X, PlayerPosition.Y + 0.5f, PlayerPosition.Z));
     }
 
-    APlayer *Player = new APlayer(Input, Camera, LevelCollision);
+    const DLevelCollision *SceneCollision = Scene->GetLevelCollision();
+
+    APlayer *Player = new APlayer(Input, Camera, SceneCollision);
     FTransform PlayerTransform;
     PlayerTransform.Position = PlayerPosition;
     Player->SetTransform(PlayerTransform);

@@ -77,4 +77,3 @@ void DScene::CollectRenderElements(DRenderer *Renderer)
         }
     }
 }
-

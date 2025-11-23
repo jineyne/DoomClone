@@ -12,7 +12,7 @@ private:
 
 public:
     DScene();
-    ~DScene();
+    virtual ~DScene();
 
 public:
     void AddActor(AActor *Actor);
