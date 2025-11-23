@@ -335,6 +335,28 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
         }
     }
 
+    // Spawn enemies from things (type: enemy_*)
+    for (size_t ThingIndex = 0; ThingIndex < Things.size(); ++ThingIndex)
+    {
+        const FLevelThing &Thing = Things[ThingIndex];
+        if (Thing.Type.size() >= 5 && Thing.Type.find("enemy") == 0)
+        {
+            DMesh *EnemyMesh = Resources->GetMesh("enemy_plane");
+            DTexture *EnemyTexture = Resources->LoadTexture("textures/TECH_4E.PNG");
+
+            if (EnemyMesh != 0 && EnemyTexture != 0)
+            {
+                AEnemy *EnemyActor = new AEnemy(EnemyMesh, EnemyTexture, Shader, Scene);
+                FTransform EnemyTransform;
+                EnemyTransform.Position = FVector3(Thing.X, Thing.Height, Thing.Y);
+                EnemyTransform.Scale = FVector3(1.0f, 1.0f, 1.0f);
+                EnemyActor->SetTransform(EnemyTransform);
+                Scene->AddActor(EnemyActor);
+                Scene->AddEnemy(EnemyActor);
+            }
+        }
+    }
+
     // Simple walls from linedefs (add solid walls, portals, and doors)
     for (size_t LineIndex = 0; LineIndex < Linedefs.size(); ++LineIndex)
     {

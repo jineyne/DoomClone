@@ -145,6 +145,7 @@ line 35 38 front 9 back -1   ; right top
 line 38 39 front 9 back -1   ; top
 line 39 36 front 9 back -1   ; left
 
-things 2
+things 3
 thing 3 3 1.0 player_start
 thing 3 8 0.0 key_red
+thing 14 12 1.0 enemy
