@@ -2,101 +2,100 @@
 
 #include <cmath>
 
-#include "level/LevelMap.h"
+#include "level/LevelGeometry.h"
 
-DLevelCollision::DLevelCollision(const DLevelMap *InLevel, float InTileSize, float InPlayerRadius)
-    : Level(InLevel)
-    , TileSize(InTileSize)
+DLevelCollision::DLevelCollision(const DLevelGeometry *InGeometry, float InPlayerRadius)
+    : Geometry(InGeometry)
     , PlayerRadius(InPlayerRadius)
 {
 }
 
-bool DLevelCollision::IsTileBlocked(int LayerIndex, int TileX, int TileY) const
-{
-    if (Level == 0)
-    {
-        return false;
-    }
-
-    const FLevelLayer *Layer = Level->GetLayer(LayerIndex);
-    if (Layer == 0)
-    {
-        return false;
-    }
-
-    if (TileX < 0 || TileY < 0 || TileX >= Layer->Width || TileY >= Layer->Height)
-    {
-        return true;
-    }
-
-    const FLevelTile &Tile = Layer->GetTile(TileX, TileY);
-    return Tile.bSolid;
-}
-
 void DLevelCollision::ResolveMovement(FVector3 &Position, const FVector3 &DesiredPosition) const
 {
-    if (Level == 0)
+    if (Geometry == 0)
     {
         Position = DesiredPosition;
         return;
     }
 
-    float NewX = DesiredPosition.X;
-    float NewZ = DesiredPosition.Z;
+    FVector3 NewPosition = DesiredPosition;
 
-    float OriginalX = Position.X;
-    float OriginalZ = Position.Z;
+    const std::vector<FMapVertex> &Vertices = Geometry->GetVertices();
+    const std::vector<FLevelLinedef> &Linedefs = Geometry->GetLinedefs();
 
-    int LayerIndex = 0;
-
-    auto IsAreaBlocked = [&](float TestX, float TestZ) -> bool
+    for (int Iteration = 0; Iteration < 2; ++Iteration)
     {
-        float MinX = TestX - PlayerRadius;
-        float MaxX = TestX + PlayerRadius;
-        float MinZ = TestZ - PlayerRadius;
-        float MaxZ = TestZ + PlayerRadius;
-
-        auto WorldToTile = [&](float Coord) -> int
+        for (size_t Index = 0; Index < Linedefs.size(); ++Index)
         {
-            return static_cast<int>(std::floor(Coord / TileSize + 0.5f));
-        };
+            const FLevelLinedef &LineDef = Linedefs[Index];
 
-        int MinTileX = WorldToTile(MinX);
-        int MaxTileX = WorldToTile(MaxX);
-        int MinTileY = WorldToTile(MinZ);
-        int MaxTileY = WorldToTile(MaxZ);
-
-        for (int TileY = MinTileY; TileY <= MaxTileY; ++TileY)
-        {
-            for (int TileX = MinTileX; TileX <= MaxTileX; ++TileX)
+            if (LineDef.FrontSector < 0)
             {
-                if (IsTileBlocked(LayerIndex, TileX, TileY))
-                {
-                    return true;
-                }
+                continue;
             }
+
+            if (LineDef.Vertex1 < 0 || LineDef.Vertex1 >= static_cast<int>(Vertices.size()) ||
+                LineDef.Vertex2 < 0 || LineDef.Vertex2 >= static_cast<int>(Vertices.size()))
+            {
+                continue;
+            }
+
+            const FMapVertex &V1 = Vertices[static_cast<size_t>(LineDef.Vertex1)];
+            const FMapVertex &V2 = Vertices[static_cast<size_t>(LineDef.Vertex2)];
+
+            float X1 = V1.X;
+            float Z1 = V1.Y;
+            float X2 = V2.X;
+            float Z2 = V2.Y;
+
+            float PX = NewPosition.X;
+            float PZ = NewPosition.Z;
+
+            float EdgeX = X2 - X1;
+            float EdgeZ = Z2 - Z1;
+
+            float EdgeLengthSq = EdgeX * EdgeX + EdgeZ * EdgeZ;
+            if (EdgeLengthSq <= 0.0001f)
+            {
+                continue;
+            }
+
+            float DX = PX - X1;
+            float DZ = PZ - Z1;
+
+            float t = (DX * EdgeX + DZ * EdgeZ) / EdgeLengthSq;
+            if (t < 0.0f)
+            {
+                t = 0.0f;
+            }
+            else if (t > 1.0f)
+            {
+                t = 1.0f;
+            }
+
+            float ClosestX = X1 + EdgeX * t;
+            float ClosestZ = Z1 + EdgeZ * t;
+
+            float DiffX = PX - ClosestX;
+            float DiffZ = PZ - ClosestZ;
+
+            float DistSq = DiffX * DiffX + DiffZ * DiffZ;
+            if (DistSq >= PlayerRadius * PlayerRadius || DistSq <= 0.000001f)
+            {
+                continue;
+            }
+
+            float Dist = std::sqrt(DistSq);
+            float Penetration = PlayerRadius - Dist;
+
+            float NormalX = DiffX / Dist;
+            float NormalZ = DiffZ / Dist;
+
+            NewPosition.X += NormalX * Penetration;
+            NewPosition.Z += NormalZ * Penetration;
         }
-
-        return false;
-    };
-
-    bool bBlockedFull = IsAreaBlocked(NewX, NewZ);
-    if (!bBlockedFull)
-    {
-        Position.X = NewX;
-        Position.Z = NewZ;
-        return;
     }
 
-    bool bBlockedX = IsAreaBlocked(NewX, OriginalZ);
-    if (!bBlockedX)
-    {
-        Position.X = NewX;
-    }
-
-    bool bBlockedZ = IsAreaBlocked(OriginalX, NewZ);
-    if (!bBlockedZ)
-    {
-        Position.Z = NewZ;
-    }
+    Position.X = NewPosition.X;
+    Position.Z = NewPosition.Z;
 }

@@ -1,0 +1,17 @@
+vertices 4
+vertex 0 0 0
+vertex 1 10 0
+vertex 2 10 10
+vertex 3 0 10
+
+sectors 1
+sector 0 floor 0 ceil 2 floor_tex FLOOR_1A.PNG ceil_tex TILE_1A.PNG wall_tex BRICK_1A.PNG
+
+linedefs 4
+line 0 1 front 0 back -1
+line 1 2 front 0 back -1
+line 2 3 front 0 back -1
+line 3 0 front 0 back -1
+
+things 1
+thing 5 5 player_start

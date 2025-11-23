@@ -2,20 +2,17 @@
 
 #include "math/Vector.h"
 
-class DLevelMap;
+class DLevelGeometry;
 
 class DLevelCollision
 {
 private:
-    const DLevelMap *Level;
-    float TileSize;
+    const DLevelGeometry *Geometry;
     float PlayerRadius;
 
 public:
-    DLevelCollision(const DLevelMap *InLevel, float InTileSize, float InPlayerRadius);
+    DLevelCollision(const DLevelGeometry *InGeometry, float InPlayerRadius);
 
 public:
-    bool IsTileBlocked(int LayerIndex, int TileX, int TileY) const;
     void ResolveMovement(FVector3 &Position, const FVector3 &DesiredPosition) const;
 };
-

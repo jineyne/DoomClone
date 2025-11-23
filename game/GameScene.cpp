@@ -2,15 +2,15 @@
 
 #include "actors/Enemy.h"
 #include "level/LevelCollision.h"
-#include "level/LevelMap.h"
+#include "level/LevelGeometry.h"
 #include "actors/Player.h"
 
 DGameScene::DGameScene()
     : DScene()
-    , LevelMap(0)
+    , Geometry(0)
     , LevelCollision(0)
     , Player(0)
-    , TileSize(1.0f)
+    , Enemies()
 {
 }
 
@@ -22,23 +22,22 @@ DGameScene::~DGameScene()
         LevelCollision = 0;
     }
 
-    if (LevelMap != 0)
+    if (Geometry != 0)
     {
-        delete LevelMap;
-        LevelMap = 0;
+        delete Geometry;
+        Geometry = 0;
     }
 }
 
-void DGameScene::SetLevel(DLevelMap *InLevelMap, DLevelCollision *InLevelCollision, float InTileSize)
+void DGameScene::SetLevel(DLevelGeometry *InGeometry, DLevelCollision *InLevelCollision)
 {
-    LevelMap = InLevelMap;
+    Geometry = InGeometry;
     LevelCollision = InLevelCollision;
-    TileSize = InTileSize;
 }
 
-const DLevelMap *DGameScene::GetLevelMap() const
+const DLevelGeometry *DGameScene::GetLevelMap() const
 {
-    return LevelMap;
+    return Geometry;
 }
 
 const DLevelCollision *DGameScene::GetLevelCollision() const
@@ -120,7 +119,3 @@ const APlayer *DGameScene::GetPlayer() const
     return Player;
 }
 
-float DGameScene::GetTileSize() const
-{
-    return TileSize;
-}

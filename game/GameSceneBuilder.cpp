@@ -5,7 +5,7 @@
 #include "graphics/ShaderProgram.h"
 #include "graphics/Texture.h"
 #include "level/LevelCollision.h"
-#include "level/LevelMap.h"
+#include "level/LevelGeometry.h"
 #include "resource/ResourceManager.h"
 #include "actors/CeilingActor.h"
 #include "actors/Enemy.h"
@@ -93,6 +93,27 @@ namespace
         OutIndices = PlaneIndices;
         OutIndexCount = static_cast<int>(sizeof(PlaneIndices) / sizeof(unsigned int));
     }
+
+    void BuildQuadData(float *&OutVertices, int &OutVertexCount, unsigned int *&OutIndices, int &OutIndexCount)
+    {
+        static float QuadVertices[] = {
+            // position          // normal        // texcoord
+            -0.5f, -0.5f, 0.0f,   0.0f, 0.0f, 1.0f,  0.0f, 0.0f,
+             0.5f, -0.5f, 0.0f,   0.0f, 0.0f, 1.0f,  1.0f, 0.0f,
+             0.5f,  0.5f, 0.0f,   0.0f, 0.0f, 1.0f,  1.0f, 1.0f,
+            -0.5f,  0.5f, 0.0f,   0.0f, 0.0f, 1.0f,  0.0f, 1.0f,
+        };
+
+        static unsigned int QuadIndices[] = {
+            0, 1, 2,
+            2, 3, 0
+        };
+
+        OutVertices = QuadVertices;
+        OutVertexCount = static_cast<int>(sizeof(QuadVertices) / sizeof(float));
+        OutIndices = QuadIndices;
+        OutIndexCount = static_cast<int>(sizeof(QuadIndices) / sizeof(unsigned int));
+    }
 }
 
 DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamera *Camera, DInput *Input)
@@ -136,127 +157,204 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
 
     DMesh *RegisteredEnemyMesh = Resources->RegisterMesh("enemy_plane", EnemyMesh);
 
-    DTexture *WallTexture = Resources->LoadTexture("textures/BRICK_1A.PNG");
-    DTexture *FloorTexture = Resources->LoadTexture("textures/FLOOR_1A.PNG");
-    DTexture *CeilingTexture = Resources->LoadTexture("textures/TILE_1A.PNG");
-    DTexture *EnemyTexture = Resources->LoadTexture("textures/TECH_4E.PNG");
-    if (WallTexture == 0 || FloorTexture == 0 || CeilingTexture == 0 || EnemyTexture == 0)
+    float *QuadVertices = 0;
+    int QuadVertexCount = 0;
+    unsigned int *QuadIndices = 0;
+    int QuadIndexCount = 0;
+    BuildQuadData(QuadVertices, QuadVertexCount, QuadIndices, QuadIndexCount);
+
+    DMesh *QuadMesh = new DMesh();
+    if (!QuadMesh->Initialize(QuadVertices, QuadVertexCount, QuadIndices, QuadIndexCount))
     {
+        delete QuadMesh;
         return 0;
     }
 
-    DLevelMap *LevelMap = new DLevelMap();
-    std::string LevelPath;
-    if (!Resources->GetAssetFullPath("levels/test_level.txt", LevelPath))
-    {
-        delete LevelMap;
-        return 0;
-    }
-
-    if (!LevelMap->LoadFromFile(LevelPath.c_str()))
-    {
-        delete LevelMap;
-        return 0;
-    }
+    DMesh *RegisteredQuadMesh = Resources->RegisterMesh("quad", QuadMesh);
+    (void)RegisteredQuadMesh;
 
     DGameScene *Scene = new DGameScene();
 
-    const float TileSize = 1.0f;
-    const float WallHeight = 2.0f;
-    const float LayerHeight = WallHeight;
-    int LayerCount = LevelMap->GetLayerCount();
-    for (int LayerIndex = 0; LayerIndex < LayerCount; ++LayerIndex)
+    DLevelGeometry *Geometry = new DLevelGeometry();
+    std::string DoomLevelPath;
+    if (Resources->GetAssetFullPath("levels/doom_test.txt", DoomLevelPath))
     {
-        const FLevelLayer *Layer = LevelMap->GetLayer(LayerIndex);
-        if (Layer == 0)
+        Geometry->LoadFromFile(DoomLevelPath.c_str());
+    }
+
+    const std::vector<FMapVertex> &Vertices = Geometry->GetVertices();
+    const std::vector<FLevelSector> &Sectors = Geometry->GetSectors();
+    const std::vector<FLevelLinedef> &Linedefs = Geometry->GetLinedefs();
+
+    // Build simple geometry: for each sector, create a single floor/ceiling box
+    for (size_t SectorIndex = 0; SectorIndex < Sectors.size(); ++SectorIndex)
+    {
+        const FLevelSector &Sector = Sectors[SectorIndex];
+
+        float MinX = 0.0f;
+        float MaxX = 0.0f;
+        float MinY = 0.0f;
+        float MaxY = 0.0f;
+        bool bHasBounds = false;
+
+        for (size_t LineIndex = 0; LineIndex < Linedefs.size(); ++LineIndex)
+        {
+            const FLevelLinedef &LineDef = Linedefs[LineIndex];
+            if (LineDef.FrontSector != static_cast<int>(SectorIndex))
+            {
+                continue;
+            }
+
+            if (LineDef.Vertex1 < 0 || LineDef.Vertex1 >= static_cast<int>(Vertices.size()) ||
+                LineDef.Vertex2 < 0 || LineDef.Vertex2 >= static_cast<int>(Vertices.size()))
+            {
+                continue;
+            }
+
+            const FMapVertex &V1 = Vertices[static_cast<size_t>(LineDef.Vertex1)];
+            const FMapVertex &V2 = Vertices[static_cast<size_t>(LineDef.Vertex2)];
+
+            float X1 = V1.X;
+            float Y1 = V1.Y;
+            float X2 = V2.X;
+            float Y2 = V2.Y;
+
+            if (!bHasBounds)
+            {
+                MinX = X1;
+                MaxX = X1;
+                MinY = Y1;
+                MaxY = Y1;
+                bHasBounds = true;
+            }
+
+            if (X1 < MinX) MinX = X1;
+            if (X1 > MaxX) MaxX = X1;
+            if (Y1 < MinY) MinY = Y1;
+            if (Y1 > MaxY) MaxY = Y1;
+
+            if (X2 < MinX) MinX = X2;
+            if (X2 > MaxX) MaxX = X2;
+            if (Y2 < MinY) MinY = Y2;
+            if (Y2 > MaxY) MaxY = Y2;
+        }
+
+        if (!bHasBounds)
         {
             continue;
         }
 
-        float BaseY = static_cast<float>(LayerIndex) * LayerHeight;
+        float CenterX = 0.5f * (MinX + MaxX);
+        float CenterZ = 0.5f * (MinY + MaxY);
+        float Width = MaxX - MinX;
+        float Depth = MaxY - MinY;
 
-        for (int Y = 0; Y < Layer->Height; ++Y)
+        std::string FloorTexPath = "textures/" + Sector.FloorTexture;
+        std::string CeilTexPath = "textures/" + Sector.CeilingTexture;
+
+        DTexture *FloorTexture = Resources->LoadTexture(FloorTexPath);
+        DTexture *CeilingTexture = Resources->LoadTexture(CeilTexPath);
+
+        if (FloorTexture != 0)
         {
-            for (int X = 0; X < Layer->Width; ++X)
-            {
-                const FLevelTile &Tile = Layer->GetTile(X, Y);
+            AFloorActor *Floor = new AFloorActor(QuadMesh, FloorTexture, Shader);
+            FTransform FloorTransform;
+            FloorTransform.Position = FVector3(CenterX, Sector.FloorHeight, CenterZ);
+            FloorTransform.Scale = FVector3(Width, Depth, 1);
+            float Pitch = -3.1415926535f * 0.5f;
+            FVector3 Euler(Pitch, 0.0f, 0.0f);
+            FloorTransform.SetRotationFromEuler(Euler);
+            Floor->SetTransform(FloorTransform);
+            Scene->AddActor(Floor);
+        }
 
-                float WorldX = static_cast<float>(X) * TileSize;
-                float WorldZ = static_cast<float>(Y) * TileSize;
-
-                // Floor
-                {
-                    AFloorActor *Floor = new AFloorActor(CubeMesh, FloorTexture, Shader);
-                    FTransform FloorTransform;
-                    FloorTransform.Position = FVector3(WorldX, BaseY, WorldZ);
-                    FloorTransform.Scale = FVector3(1.0f, 0.1f, 1.0f);
-                    Floor->SetTransform(FloorTransform);
-                    Scene->AddActor(Floor);
-                }
-
-                // Ceiling
-                {
-                    float CeilingHeight = BaseY + WallHeight;
-                    ACeilingActor *Ceiling = new ACeilingActor(CubeMesh, CeilingTexture, Shader);
-                    FTransform CeilingTransform;
-                    CeilingTransform.Position = FVector3(WorldX, CeilingHeight, WorldZ);
-                    CeilingTransform.Scale = FVector3(1.0f, 0.1f, 1.0f);
-                    Ceiling->SetTransform(CeilingTransform);
-                    Scene->AddActor(Ceiling);
-                }
-
-                if (!Tile.bSolid)
-                {
-                    if (Tile.Symbol == 'M')
-                    {
-                        float EnemyY = BaseY;
-                        AEnemy *Enemy = new AEnemy(RegisteredEnemyMesh, EnemyTexture, Shader, Scene);
-                        FTransform EnemyTransform;
-                        EnemyTransform.Position = FVector3(WorldX, EnemyY, WorldZ);
-                        Enemy->SetTransform(EnemyTransform);
-                        Scene->AddActor(Enemy);
-                        Scene->AddEnemy(Enemy);
-                    }
-                    continue;
-                }
-
-                float SegmentHeight = WallHeight;
-                if (Tile.Symbol == 'p')
-                {
-                    SegmentHeight = WallHeight * 0.5f;
-                }
-                else if (Tile.Symbol == 'P')
-                {
-                    SegmentHeight = WallHeight * 1.5f;
-                }
-
-                float WorldY = BaseY + SegmentHeight * 0.5f;
-
-                AWallActor *WallActor = new AWallActor(CubeMesh, WallTexture, Shader);
-                FTransform Transform;
-                Transform.Position = FVector3(WorldX, WorldY, WorldZ);
-                Transform.Scale = FVector3(1.0f, SegmentHeight, 1.0f);
-                WallActor->SetTransform(Transform);
-
-                Scene->AddActor(WallActor);
-            }
+        if (CeilingTexture != 0)
+        {
+            ACeilingActor *Ceiling = new ACeilingActor(QuadMesh, CeilingTexture, Shader);
+            FTransform CeilingTransform;
+            CeilingTransform.Position = FVector3(CenterX, Sector.CeilingHeight, CenterZ);
+            CeilingTransform.Scale = FVector3(Width, Depth, 1);
+            float Pitch = 3.1415926535f * 0.5f;
+            FVector3 Euler(Pitch, 0.0f, 0.0f);
+            CeilingTransform.SetRotationFromEuler(Euler);
+            Ceiling->SetTransform(CeilingTransform);
+            Scene->AddActor(Ceiling);
         }
     }
 
-    DLevelCollision *LevelCollision = new DLevelCollision(LevelMap, TileSize, 0.3f);
-    Scene->SetLevel(LevelMap, LevelCollision, TileSize);
-
     FVector3 PlayerPosition(0.0f, 0.0f, 0.0f);
-    if (LevelMap->HasPlayerSpawn())
+    const std::vector<FLevelThing> &Things = Geometry->GetThings();
+    for (size_t ThingIndex = 0; ThingIndex < Things.size(); ++ThingIndex)
     {
-        int SpawnLayer = LevelMap->GetPlayerLayer();
-        int SpawnTileX = LevelMap->GetPlayerTileX();
-        int SpawnTileY = LevelMap->GetPlayerTileY();
-
-        PlayerPosition.X = static_cast<float>(SpawnTileX) * TileSize;
-        PlayerPosition.Y = static_cast<float>(SpawnLayer) * LayerHeight;
-        PlayerPosition.Z = static_cast<float>(SpawnTileY) * TileSize;
+        const FLevelThing &Thing = Things[ThingIndex];
+        if (Thing.Type == "player_start")
+        {
+            PlayerPosition.X = Thing.X;
+            PlayerPosition.Y = 1.0f;
+            PlayerPosition.Z = Thing.Y;
+            break;
+        }
     }
+
+    // Simple walls from linedefs
+    for (size_t LineIndex = 0; LineIndex < Linedefs.size(); ++LineIndex)
+    {
+        const FLevelLinedef &LineDef = Linedefs[LineIndex];
+
+        if (LineDef.FrontSector < 0 || LineDef.FrontSector >= static_cast<int>(Sectors.size()))
+        {
+            continue;
+        }
+
+        if (LineDef.Vertex1 < 0 || LineDef.Vertex1 >= static_cast<int>(Vertices.size()) ||
+            LineDef.Vertex2 < 0 || LineDef.Vertex2 >= static_cast<int>(Vertices.size()))
+        {
+            continue;
+        }
+
+        const FLevelSector &Sector = Sectors[static_cast<size_t>(LineDef.FrontSector)];
+        const FMapVertex &V1 = Vertices[static_cast<size_t>(LineDef.Vertex1)];
+        const FMapVertex &V2 = Vertices[static_cast<size_t>(LineDef.Vertex2)];
+
+        float X1 = V1.X;
+        float Z1 = V1.Y;
+        float X2 = V2.X;
+        float Z2 = V2.Y;
+
+        float DX = X2 - X1;
+        float DZ = Z2 - Z1;
+        float Length = std::sqrt(DX * DX + DZ * DZ);
+        if (Length <= 0.0001f)
+        {
+            continue;
+        }
+
+        float CenterX = 0.5f * (X1 + X2);
+        float CenterZ = 0.5f * (Z1 + Z2);
+        float CenterY = 0.5f * (Sector.FloorHeight + Sector.CeilingHeight);
+        float Height = Sector.CeilingHeight - Sector.FloorHeight;
+
+        std::string WallTexPath = "textures/" + Sector.WallTexture;
+        DTexture *WallTexture = Resources->LoadTexture(WallTexPath);
+
+        if (WallTexture != 0)
+        {
+            AWallActor *WallActor = new AWallActor(QuadMesh, WallTexture, Shader);
+            FTransform WallTransform;
+            WallTransform.Position = FVector3(CenterX, CenterY, CenterZ);
+            WallTransform.Scale = FVector3(Length, Height, 1.0f);
+
+            float Yaw = std::atan2(DZ, DX);
+            FVector3 Euler(0.0f, Yaw, 0.0f);
+            WallTransform.SetRotationFromEuler(Euler);
+
+            WallActor->SetTransform(WallTransform);
+            Scene->AddActor(WallActor);
+        }
+    }
+
+    DLevelCollision *Collision = new DLevelCollision(Geometry, 0.3f);
+    Scene->SetLevel(Geometry, Collision);
 
     if (Camera != 0)
     {

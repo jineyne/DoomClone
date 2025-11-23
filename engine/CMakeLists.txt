@@ -18,6 +18,7 @@ add_library(DoomCloneEngine STATIC
     graphics/Mesh.cpp
     graphics/Texture.cpp
     graphics/Renderer.cpp
+    level/LevelGeometry.cpp
     level/LevelMap.cpp
     level/LevelCollision.cpp
     resource/ResourceManager.cpp

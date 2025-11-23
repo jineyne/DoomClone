@@ -8,72 +8,6 @@
 #include "graphics/ShaderProgram.h"
 #include "graphics/Texture.h"
 #include "graphics/Renderer.h"
-#include "level/LevelMap.h"
-
-namespace
-{
-    bool HasLineOfSight(const DLevelMap *LevelMap, float TileSize, const FVector3 &From, const FVector3 &To)
-    {
-        if (LevelMap == 0 || TileSize <= 0.0f)
-        {
-            return false;
-        }
-
-        const FLevelLayer *Layer = LevelMap->GetLayer(0);
-        if (Layer == 0)
-        {
-            return false;
-        }
-
-        FVector3 Start(From.X, 0.0f, From.Z);
-        FVector3 End(To.X, 0.0f, To.Z);
-
-        float DirX = End.X - Start.X;
-        float DirZ = End.Z - Start.Z;
-
-        float DistanceSq = DirX * DirX + DirZ * DirZ;
-        if (DistanceSq <= 0.0001f)
-        {
-            return true;
-        }
-
-        float Distance = static_cast<float>(std::sqrt(DistanceSq));
-        DirX /= Distance;
-        DirZ /= Distance;
-
-        float Step = TileSize * 0.5f;
-        if (Step <= 0.0f)
-        {
-            Step = 0.5f;
-        }
-
-        float Traveled = 0.0f;
-
-        while (Traveled < Distance)
-        {
-            float SampleX = Start.X + DirX * Traveled;
-            float SampleZ = Start.Z + DirZ * Traveled;
-
-            int TileX = static_cast<int>(std::floor(SampleX / TileSize + 0.5f));
-            int TileY = static_cast<int>(std::floor(SampleZ / TileSize + 0.5f));
-
-            if (TileX < 0 || TileY < 0 || TileX >= Layer->Width || TileY >= Layer->Height)
-            {
-                return false;
-            }
-
-            const FLevelTile &Tile = Layer->GetTile(TileX, TileY);
-            if (Tile.bSolid)
-            {
-                return false;
-            }
-
-            Traveled += Step;
-        }
-
-        return true;
-    }
-}
 
 AEnemy::AEnemy(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader, DGameScene *InGameScene)
     : AActor()
@@ -114,9 +48,8 @@ void AEnemy::Update(double DeltaTime)
     if (GameScene != 0)
     {
         const APlayer *Player = GameScene->GetPlayer();
-        const DLevelMap *LevelMap = GameScene->GetLevelMap();
 
-        if (Player != 0 && LevelMap != 0)
+        if (Player != 0)
         {
             const FVector3 &PlayerPosition = Player->GetTransform().Position;
 
@@ -132,19 +65,14 @@ void AEnemy::Update(double DeltaTime)
 
                 if (Distance <= DetectionRadius)
                 {
-                    float TileSize = GameScene->GetTileSize();
-
-                    if (HasLineOfSight(LevelMap, TileSize, Position, PlayerPosition))
+                    if (Distance > StopDistance)
                     {
-                        if (Distance > StopDistance)
-                        {
-                            float InvDistance = 1.0f / Distance;
-                            ToPlayer.X *= InvDistance;
-                            ToPlayer.Z *= InvDistance;
+                        float InvDistance = 1.0f / Distance;
+                        ToPlayer.X *= InvDistance;
+                        ToPlayer.Z *= InvDistance;
 
-                            Position.X += ToPlayer.X * MoveSpeed * Delta;
-                            Position.Z += ToPlayer.Z * MoveSpeed * Delta;
-                        }
+                        Position.X += ToPlayer.X * MoveSpeed * Delta;
+                        Position.Z += ToPlayer.Z * MoveSpeed * Delta;
                     }
                 }
             }
@@ -201,3 +129,4 @@ bool AEnemy::IsAlive() const
 {
     return bIsAlive;
 }
+
