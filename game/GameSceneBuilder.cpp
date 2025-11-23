@@ -136,8 +136,11 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
 
     DMesh *RegisteredEnemyMesh = Resources->RegisterMesh("enemy_plane", EnemyMesh);
 
-    DTexture *Texture = Resources->LoadTexture("textures/wall.jpg");
-    if (Texture == 0)
+    DTexture *WallTexture = Resources->LoadTexture("textures/BRICK_1A.PNG");
+    DTexture *FloorTexture = Resources->LoadTexture("textures/FLOOR_1A.PNG");
+    DTexture *CeilingTexture = Resources->LoadTexture("textures/TILE_1A.PNG");
+    DTexture *EnemyTexture = Resources->LoadTexture("textures/TECH_4E.PNG");
+    if (WallTexture == 0 || FloorTexture == 0 || CeilingTexture == 0 || EnemyTexture == 0)
     {
         return 0;
     }
@@ -183,7 +186,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
 
                 // Floor
                 {
-                    AFloorActor *Floor = new AFloorActor(CubeMesh, Texture, Shader);
+                    AFloorActor *Floor = new AFloorActor(CubeMesh, FloorTexture, Shader);
                     FTransform FloorTransform;
                     FloorTransform.Position = FVector3(WorldX, BaseY, WorldZ);
                     FloorTransform.Scale = FVector3(1.0f, 0.1f, 1.0f);
@@ -194,7 +197,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
                 // Ceiling
                 {
                     float CeilingHeight = BaseY + WallHeight;
-                    ACeilingActor *Ceiling = new ACeilingActor(CubeMesh, Texture, Shader);
+                    ACeilingActor *Ceiling = new ACeilingActor(CubeMesh, CeilingTexture, Shader);
                     FTransform CeilingTransform;
                     CeilingTransform.Position = FVector3(WorldX, CeilingHeight, WorldZ);
                     CeilingTransform.Scale = FVector3(1.0f, 0.1f, 1.0f);
@@ -207,7 +210,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
                     if (Tile.Symbol == 'M')
                     {
                         float EnemyY = BaseY;
-                        AEnemy *Enemy = new AEnemy(RegisteredEnemyMesh, Texture, Shader, Scene);
+                        AEnemy *Enemy = new AEnemy(RegisteredEnemyMesh, EnemyTexture, Shader, Scene);
                         FTransform EnemyTransform;
                         EnemyTransform.Position = FVector3(WorldX, EnemyY, WorldZ);
                         Enemy->SetTransform(EnemyTransform);
@@ -229,7 +232,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
 
                 float WorldY = BaseY + SegmentHeight * 0.5f;
 
-                AWallActor *WallActor = new AWallActor(CubeMesh, Texture, Shader);
+                AWallActor *WallActor = new AWallActor(CubeMesh, WallTexture, Shader);
                 FTransform Transform;
                 Transform.Position = FVector3(WorldX, WorldY, WorldZ);
                 Transform.Scale = FVector3(1.0f, SegmentHeight, 1.0f);

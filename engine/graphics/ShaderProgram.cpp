@@ -101,6 +101,22 @@ void DShaderProgram::SetInt(const char *Name, int Value) const
     glUniform1i(Location, Value);
 }
 
+void DShaderProgram::SetVec2(const char *Name, float X, float Y) const
+{
+    if (ProgramHandle == 0 || Name == 0)
+    {
+        return;
+    }
+
+    int Location = glGetUniformLocation(ProgramHandle, Name);
+    if (Location == -1)
+    {
+        return;
+    }
+
+    glUniform2f(Location, X, Y);
+}
+
 unsigned int DShaderProgram::CreateShader(unsigned int Type, const char *Source)
 {
     if (Source == 0)

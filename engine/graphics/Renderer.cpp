@@ -44,6 +44,7 @@ void DRenderer::RenderAll()
         Element.Shader->Use();
         Element.Shader->SetMat4("u_MVP", MVP.Data());
         Element.Shader->SetInt("u_Texture", 0);
+        Element.Shader->SetVec2("u_Tiling", 4.0f, 4.0f);
 
         if (Element.Texture != 0)
         {
@@ -77,4 +78,3 @@ void DRenderer::ApplyRenderState(const FRenderElement &Element)
         glDisable(GL_BLEND);
     }
 }
-
