@@ -1,0 +1,29 @@
+# Build directories
+build/
+out/
+
+# CMake generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+
+# Visual Studio files
+.vs/
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.sln
+
+# Compiler outputs
+*.obj
+*.o
+*.pdb
+*.ilk
+*.log
+
+# OS files
+Thumbs.db
+desktop.ini
+.DS_Store
+
