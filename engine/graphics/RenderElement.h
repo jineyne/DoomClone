@@ -17,6 +17,8 @@ public:
 
     bool bDepthTest;
     bool bTransparent;
+    float TilingU;
+    float TilingV;
 
 public:
     FRenderElement()
@@ -26,7 +28,8 @@ public:
         , WorldMatrix(FMatrix4::Identity())
         , bDepthTest(true)
         , bTransparent(false)
+        , TilingU(1.0f)
+        , TilingV(1.0f)
     {
     }
 };
-

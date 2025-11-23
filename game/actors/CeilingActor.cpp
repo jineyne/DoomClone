@@ -37,6 +37,11 @@ void ACeilingActor::SubmitRender(DRenderer *Renderer)
     Element.bDepthTest = true;
     Element.bTransparent = false;
 
+    const float UNITS_PER_TILE = 1.0f;
+    float Width = Transform.Scale.X;
+    float Depth = Transform.Scale.Y;
+    Element.TilingU = Width / UNITS_PER_TILE;
+    Element.TilingV = Depth / UNITS_PER_TILE;
+
     Renderer->Submit(Element);
 }
-
