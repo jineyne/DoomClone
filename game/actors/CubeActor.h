@@ -6,21 +6,20 @@ class DMesh;
 class DTexture;
 class DShaderProgram;
 
-class AEnemy : public AActor
+class ACubeActor : public AActor
 {
 private:
     DMesh *Mesh;
     DTexture *Texture;
     DShaderProgram *Shader;
-    float MoveSpeed;
-    float BaseHeight;
-    float BobTime;
+    float RotationRadians;
 
 public:
-    AEnemy(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader);
-    virtual ~AEnemy();
+    ACubeActor(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader);
+    virtual ~ACubeActor();
 
 public:
     virtual void Update(double DeltaTime) override;
     virtual void SubmitRender(class DRenderer *Renderer) override;
 };
+

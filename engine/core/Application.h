@@ -5,14 +5,12 @@ class DInput;
 class DTime;
 class DGLContext;
 class DCamera;
-class DShaderProgram;
-class DMesh;
-class DTexture;
 class DRenderer;
 class DSceneManager;
 class DResourceManager;
-class DLevelMap;
-class DLevelCollision;
+class DScene;
+
+typedef DScene *(*FSceneCreateCallback)(DRenderer *Renderer, DResourceManager *Resources, DCamera *Camera, DInput *Input);
 
 class DApplication
 {
@@ -23,14 +21,10 @@ private:
     DInput *Input;
     DGLContext *GraphicsContext;
     DCamera *Camera;
-    DShaderProgram *Shader;
-    DMesh *Mesh;
-    DTexture *Texture;
     DRenderer *Renderer;
     DSceneManager *SceneManager;
     DResourceManager *ResourceManager;
-    DLevelMap *LevelMap;
-    DLevelCollision *LevelCollision;
+    FSceneCreateCallback SceneCreateCallback;
 
 public:
     DApplication();
@@ -38,6 +32,7 @@ public:
 
 public:
     int Run();
+    void SetSceneCreateCallback(FSceneCreateCallback InCallback);
 
 private:
     bool Initialize();

@@ -1,11 +1,11 @@
-#include "scene/CeilingActor.h"
+#include "actors/FloorActor.h"
 
 #include "graphics/Mesh.h"
 #include "graphics/ShaderProgram.h"
 #include "graphics/Texture.h"
 #include "graphics/Renderer.h"
 
-ACeilingActor::ACeilingActor(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader)
+AFloorActor::AFloorActor(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader)
     : AActor()
     , Mesh(InMesh)
     , Texture(InTexture)
@@ -13,16 +13,16 @@ ACeilingActor::ACeilingActor(DMesh *InMesh, DTexture *InTexture, DShaderProgram 
 {
 }
 
-ACeilingActor::~ACeilingActor()
+AFloorActor::~AFloorActor()
 {
 }
 
-void ACeilingActor::Update(double DeltaTime)
+void AFloorActor::Update(double DeltaTime)
 {
     (void)DeltaTime;
 }
 
-void ACeilingActor::SubmitRender(DRenderer *Renderer)
+void AFloorActor::SubmitRender(DRenderer *Renderer)
 {
     if (Renderer == 0 || Mesh == 0 || Shader == 0)
     {

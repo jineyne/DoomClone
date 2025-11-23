@@ -24,13 +24,6 @@ add_library(DoomCloneEngine STATIC
     scene/Actor.cpp
     scene/Scene.cpp
     scene/SceneManager.cpp
-    scene/CubeActor.cpp
-    scene/WallActor.cpp
-    scene/FloorActor.cpp
-    scene/CeilingActor.cpp
-    scene/Enemy.cpp
-    scene/WallActor.cpp
-    scene/Player.cpp
     "graphics/stb_image.h")
 
 target_include_directories(DoomCloneEngine

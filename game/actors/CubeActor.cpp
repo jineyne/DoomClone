@@ -1,28 +1,31 @@
-#include "scene/FloorActor.h"
+#include "actors/CubeActor.h"
 
 #include "graphics/Mesh.h"
 #include "graphics/ShaderProgram.h"
 #include "graphics/Texture.h"
 #include "graphics/Renderer.h"
 
-AFloorActor::AFloorActor(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader)
+ACubeActor::ACubeActor(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader)
     : AActor()
     , Mesh(InMesh)
     , Texture(InTexture)
     , Shader(InShader)
+    , RotationRadians(0.0f)
 {
 }
 
-AFloorActor::~AFloorActor()
+ACubeActor::~ACubeActor()
 {
 }
 
-void AFloorActor::Update(double DeltaTime)
+void ACubeActor::Update(double DeltaTime)
 {
-    (void)DeltaTime;
+    RotationRadians += static_cast<float>(DeltaTime) * 1.0f;
+    FVector3 Euler(0.0f, RotationRadians, 0.0f);
+    Transform.SetRotationFromEuler(Euler);
 }
 
-void AFloorActor::SubmitRender(DRenderer *Renderer)
+void ACubeActor::SubmitRender(DRenderer *Renderer)
 {
     if (Renderer == 0 || Mesh == 0 || Shader == 0)
     {

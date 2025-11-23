@@ -1,4 +1,4 @@
-#include "scene/Enemy.h"
+#include "actors/Enemy.h"
 
 #include <cmath>
 
@@ -54,3 +54,4 @@ void AEnemy::SubmitRender(DRenderer *Renderer)
 
     Renderer->Submit(Element);
 }
+

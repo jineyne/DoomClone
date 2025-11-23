@@ -5,6 +5,13 @@ project(DoomCloneGame
 
 add_executable(DoomCloneGame
     main.cpp
+    GameSceneBuilder.cpp
+    actors/Player.cpp
+    actors/Enemy.cpp
+    actors/WallActor.cpp
+    actors/FloorActor.cpp
+    actors/CeilingActor.cpp
+    actors/CubeActor.cpp
 )
 
 target_link_libraries(DoomCloneGame
@@ -14,5 +21,6 @@ target_link_libraries(DoomCloneGame
 
 target_include_directories(DoomCloneGame
     PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/../engine
 )

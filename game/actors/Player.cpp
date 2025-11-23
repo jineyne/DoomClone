@@ -1,4 +1,4 @@
-#include "scene/Player.h"
+#include "actors/Player.h"
 
 #include <GLFW/glfw3.h>
 #include <cmath>
@@ -188,3 +188,4 @@ void APlayer::Update(double DeltaTime)
         Camera->LookAt(Target, Up);
     }
 }
+
