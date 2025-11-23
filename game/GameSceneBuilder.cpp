@@ -357,7 +357,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
         }
         else
         {
-            // Portal between sectors: add upper wall if ceiling heights differ
+            // Portal between sectors: add upper and lower walls when heights differ
             if (LineDef.BackSector >= 0 && LineDef.BackSector < static_cast<int>(Sectors.size()))
             {
                 const FLevelSector &BackSector = Sectors[static_cast<size_t>(LineDef.BackSector)];
@@ -375,6 +375,39 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
 
                     const FLevelSector &HighSector = (FrontCeil > BackCeil) ? FrontSector : BackSector;
                     std::string WallTexPath = "textures/" + HighSector.WallTexture;
+                    DTexture *WallTexture = Resources->LoadTexture(WallTexPath);
+
+                    if (WallTexture != 0)
+                    {
+                        AWallActor *WallActor = new AWallActor(QuadMesh, WallTexture, Shader);
+                        FTransform WallTransform;
+                        WallTransform.Position = FVector3(CenterX, CenterY, CenterZ);
+                        WallTransform.Scale = FVector3(Length, Height, 1.0f);
+
+                        float Yaw = std::atan2(DZ, DX);
+                        FVector3 Euler(0.0f, Yaw, 0.0f);
+                        WallTransform.SetRotationFromEuler(Euler);
+
+                        WallActor->SetTransform(WallTransform);
+                        Scene->AddActor(WallActor);
+                    }
+                }
+
+                float FrontFloor = FrontSector.FloorHeight;
+                float BackFloor = BackSector.FloorHeight;
+
+                float LowerTop = FrontFloor < BackFloor ? BackFloor : FrontFloor;
+                float LowerBottom = FrontFloor < BackFloor ? FrontFloor : BackFloor;
+
+                float LowerHeight = LowerTop - LowerBottom;
+
+                if (LowerHeight > 0.001f)
+                {
+                    float CenterY = 0.5f * (LowerTop + LowerBottom);
+                    float Height = LowerHeight;
+
+                    const FLevelSector &LowSector = (FrontFloor < BackFloor) ? FrontSector : BackSector;
+                    std::string WallTexPath = "textures/" + LowSector.WallTexture;
                     DTexture *WallTexture = Resources->LoadTexture(WallTexPath);
 
                     if (WallTexture != 0)

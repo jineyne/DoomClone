@@ -151,6 +151,13 @@ void APlayer::Update(double DeltaTime)
     if (Collision != 0)
     {
         Collision->ResolveMovement(Position, DesiredPosition);
+
+        float FloorHeight = 0.0f;
+        if (Collision->GetFloorHeightAtPosition(Position, FloorHeight))
+        {
+            const float FeetOffset = 1.0f;
+            Position.Y = FloorHeight + FeetOffset;
+        }
     }
     else
     {

@@ -1,48 +1,149 @@
-vertices 12
-; room A
+vertices 40
+; Room A (start)
 vertex 0 0 0
-vertex 1 8 0
-vertex 2 8 6
+vertex 1 6 0
+vertex 2 6 6
 vertex 3 0 6
+; top edge split for door to corridor A-B
+vertex 4 2 6
+vertex 5 4 6
 
-; corridor between A and B
-vertex 4 8 2
-vertex 5 12 2
-vertex 6 12 4
-vertex 7 8 4
+; corridor A-B (vertical)
+vertex 6 2 10
+vertex 7 4 10
 
-; room B
-vertex 8 12 0
-vertex 9 20 0
-vertex 10 20 6
-vertex 11 12 6
+; Room B (upper left)
+vertex 8 0 10
+vertex 9 6 10
+vertex 10 6 16
+vertex 11 0 16
+; left edge split for corridor to upper branch
+vertex 32 0 12
+vertex 33 0 14
+; right edge split for corridor to Room C
+vertex 12 6 12
+vertex 13 6 14
 
-sectors 3
+; corridor B-C (horizontal)
+vertex 14 10 12
+vertex 15 10 14
+
+; Room C (upper right)
+vertex 16 10 10
+vertex 17 16 10
+vertex 18 16 16
+vertex 19 10 16
+
+; corridor C-D (vertical)
+vertex 20 12 10
+vertex 21 14 10
+vertex 22 14 6
+vertex 23 12 6
+
+; Room D (bottom right)
+vertex 24 8 0
+vertex 25 18 0
+vertex 26 18 6
+vertex 27 8 6
+
+; corridor D-A (horizontal)
+vertex 28 6 2
+vertex 29 6 4
+vertex 30 8 2
+vertex 31 8 4
+
+; corridor B-E (upper branch)
+vertex 34 -4 12
+vertex 35 -4 14
+
+; Room E (upper branch room)
+vertex 36 -10 10
+vertex 37 -4 10
+vertex 38 -4 16
+vertex 39 -10 16
+
+sectors 10
 sector 0 floor 0 ceil 2 floor_tex FLOOR_1A.PNG ceil_tex TILE_1A.PNG wall_tex BRICK_1A.PNG
 sector 1 floor 0 ceil 2 floor_tex FLOOR_3A.PNG ceil_tex TILE_2C.PNG wall_tex TECH_4E.PNG
-sector 2 floor 0 ceil 3 floor_tex FLOOR_4A.PNG ceil_tex TILE_1A.PNG wall_tex STEEL_1A.PNG
+sector 2 floor 0 ceil 2 floor_tex FLOOR_4A.PNG ceil_tex TILE_1A.PNG wall_tex STEEL_1A.PNG
+sector 3 floor 0 ceil 2 floor_tex FLOOR_3A.PNG ceil_tex TILE_2C.PNG wall_tex TECH_4E.PNG
+sector 4 floor 0 ceil 2 floor_tex FLOOR_1A.PNG ceil_tex TILE_1A.PNG wall_tex BRICK_1A.PNG
+sector 5 floor 0 ceil 2 floor_tex FLOOR_3A.PNG ceil_tex TILE_2C.PNG wall_tex TECH_4E.PNG
+sector 6 floor 0 ceil 2 floor_tex FLOOR_4A.PNG ceil_tex TILE_1A.PNG wall_tex STEEL_1A.PNG
+sector 7 floor 0 ceil 2 floor_tex FLOOR_3A.PNG ceil_tex TILE_2C.PNG wall_tex TECH_4E.PNG
+sector 8 floor 0.5 ceil 3 floor_tex FLOOR_4A.PNG ceil_tex TILE_2C.PNG wall_tex STEEL_1A.PNG
+sector 9 floor 1.5 ceil 3.5 floor_tex FLOOR_1A.PNG ceil_tex TILE_1A.PNG wall_tex BRICK_1A.PNG
 
-linedefs 15
-; room A (sector 0), right wall split around doorway
-line 0 1 front 0 back -1
-line 1 4 front 0 back -1
-line 7 2 front 0 back -1
-line 2 3 front 0 back -1
-line 3 0 front 0 back -1
+linedefs 50
+; Room A (sector 0) outer walls (with doors cut out)
+line 0 1  front 0 back -1
+line 1 28 front 0 back -1
+line 29 2 front 0 back -1
+line 2 5  front 0 back -1
+line 4 3  front 0 back -1
+line 3 0  front 0 back -1
 
-; corridor (sector 1), left/right walls are portals
-line 4 5 front 1 back -1         ; bottom
-line 5 6 front 1 back 2          ; portal to room B
-line 6 7 front 1 back -1         ; top
-line 4 7 front 1 back 0          ; portal to room A
+; corridor A-B (sector 1)
+line 4 5 front 1 back 0      ; portal to Room A
+line 6 7 front 1 back 2      ; portal to Room B
+line 4 6 front 1 back -1     ; left wall
+line 5 7 front 1 back -1     ; right wall
 
-; room B (sector 2), left wall split around doorway
-line 8 9   front 2 back -1       ; bottom
-line 9 10  front 2 back -1       ; right
-line 10 11 front 2 back -1       ; top
-line 11 6  front 2 back -1       ; left top segment
-line 6 5   front 2 back 1        ; portal to corridor
-line 5 8   front 2 back -1       ; left bottom segment
+; Room B (sector 2) outer walls (with doors to corridors)
+line 8 6   front 2 back -1   ; bottom left
+line 7 9   front 2 back -1   ; bottom right
+line 8 32  front 2 back -1   ; left bottom
+line 33 11 front 2 back -1   ; left top
+line 11 10 front 2 back -1   ; top
+line 9 12  front 2 back -1   ; right bottom
+line 13 10 front 2 back -1   ; right top
+
+; corridor B-C (sector 3)
+line 12 13 front 3 back 2    ; portal to Room B
+line 14 15 front 3 back 4    ; portal to Room C
+line 12 14 front 3 back -1   ; bottom
+line 13 15 front 3 back -1   ; top
+
+; Room C (sector 4) outer walls
+line 16 20 front 4 back -1   ; bottom left
+line 21 17 front 4 back -1   ; bottom right
+line 17 18 front 4 back -1   ; right
+line 18 19 front 4 back -1   ; top
+line 19 15 front 4 back -1   ; left top
+line 14 16 front 4 back -1   ; left bottom
+
+; corridor C-D (sector 5)
+line 20 21 front 5 back 4    ; portal to Room C
+line 23 22 front 5 back 6    ; portal to Room D
+line 23 20 front 5 back -1   ; left
+line 22 21 front 5 back -1   ; right
+
+; Room D (sector 6) outer walls
+line 24 25 front 6 back -1   ; bottom
+line 25 26 front 6 back -1   ; right
+line 26 22 front 6 back -1   ; top right
+line 23 27 front 6 back -1   ; top left
+line 27 31 front 6 back -1   ; left top
+line 30 24 front 6 back -1   ; left bottom
+
+; corridor D-A (sector 7)
+line 28 29 front 7 back 0    ; portal to Room A
+line 30 31 front 7 back 6    ; portal to Room D
+line 28 30 front 7 back -1   ; bottom
+line 29 31 front 7 back -1   ; top
+
+; corridor B-E (sector 8)
+line 32 33 front 8 back 2    ; portal to Room B
+line 34 35 front 8 back 9    ; portal to Room E
+line 32 34 front 8 back -1   ; bottom
+line 35 33 front 8 back -1   ; top
+
+; Room E (sector 9) outer walls (raised floor)
+line 36 37 front 9 back -1   ; bottom
+line 37 34 front 9 back -1   ; right bottom
+line 35 38 front 9 back -1   ; right top
+line 38 39 front 9 back -1   ; top
+line 39 36 front 9 back -1   ; left
 
 things 1
-thing 5 3 player_start
+thing 3 3 player_start
