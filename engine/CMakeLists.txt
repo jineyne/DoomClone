@@ -18,11 +18,17 @@ add_library(DoomCloneEngine STATIC
     graphics/Mesh.cpp
     graphics/Texture.cpp
     graphics/Renderer.cpp
+    level/LevelMap.cpp
+    level/LevelCollision.cpp
     resource/ResourceManager.cpp
     scene/Actor.cpp
     scene/Scene.cpp
     scene/SceneManager.cpp
     scene/CubeActor.cpp
+    scene/WallActor.cpp
+    scene/FloorActor.cpp
+    scene/CeilingActor.cpp
+    scene/WallActor.cpp
     scene/Player.cpp
     "graphics/stb_image.h")
 

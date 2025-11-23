@@ -36,6 +36,11 @@ public:
 
 private:
     bool ResolveAssetPath(const std::string &RelativePath, std::string &OutFullPath) const;
+
+public:
+    bool GetAssetFullPath(const std::string &RelativePath, std::string &OutFullPath) const;
+
+private:
     void ScanAssets();
     static void ScanDirectoryRecursive(const std::string &Root, const std::string &Relative, std::map<std::string, std::string> &OutMap);
     static std::string GetExecutableDirectory();

@@ -11,6 +11,8 @@ class DTexture;
 class DRenderer;
 class DSceneManager;
 class DResourceManager;
+class DLevelMap;
+class DLevelCollision;
 
 class DApplication
 {
@@ -27,6 +29,8 @@ private:
     DRenderer *Renderer;
     DSceneManager *SceneManager;
     DResourceManager *ResourceManager;
+    DLevelMap *LevelMap;
+    DLevelCollision *LevelCollision;
 
 public:
     DApplication();

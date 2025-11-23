@@ -4,12 +4,14 @@
 #include <cmath>
 
 #include "graphics/Camera.h"
+#include "level/LevelCollision.h"
 #include "window/Input.h"
 
-APlayer::APlayer(DInput *InInput, DCamera *InCamera)
+APlayer::APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCollision)
     : AActor()
     , Input(InInput)
     , Camera(InCamera)
+    , Collision(InCollision)
     , MoveSpeed(3.0f)
     , RotationSpeed(2.0f)
     , YawRadians(0.0f)
@@ -47,26 +49,36 @@ void APlayer::Update(double DeltaTime)
     float MoveAmount = MoveSpeed * Delta;
 
     FVector3 Position = Transform.Position;
+    FVector3 DesiredPosition = Position;
 
     if (Input->IsKeyPressed(GLFW_KEY_W))
     {
-        Position.X += Forward.X * MoveAmount;
-        Position.Z += Forward.Z * MoveAmount;
+        DesiredPosition.X += Forward.X * MoveAmount;
+        DesiredPosition.Z += Forward.Z * MoveAmount;
     }
     if (Input->IsKeyPressed(GLFW_KEY_S))
     {
-        Position.X -= Forward.X * MoveAmount;
-        Position.Z -= Forward.Z * MoveAmount;
+        DesiredPosition.X -= Forward.X * MoveAmount;
+        DesiredPosition.Z -= Forward.Z * MoveAmount;
     }
     if (Input->IsKeyPressed(GLFW_KEY_A))
     {
-        Position.X -= Right.X * MoveAmount;
-        Position.Z -= Right.Z * MoveAmount;
+        DesiredPosition.X -= Right.X * MoveAmount;
+        DesiredPosition.Z -= Right.Z * MoveAmount;
     }
     if (Input->IsKeyPressed(GLFW_KEY_D))
     {
-        Position.X += Right.X * MoveAmount;
-        Position.Z += Right.Z * MoveAmount;
+        DesiredPosition.X += Right.X * MoveAmount;
+        DesiredPosition.Z += Right.Z * MoveAmount;
+    }
+
+    if (Collision != 0)
+    {
+        Collision->ResolveMovement(Position, DesiredPosition);
+    }
+    else
+    {
+        Position = DesiredPosition;
     }
 
     Transform.Position = Position;
@@ -78,7 +90,7 @@ void APlayer::Update(double DeltaTime)
     {
         FVector3 CameraPosition(
             Position.X,
-            Position.Y + 1.0f,
+            Position.Y + 0.5f,
             Position.Z);
         Camera->SetPosition(CameraPosition);
 

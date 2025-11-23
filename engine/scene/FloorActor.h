@@ -1,0 +1,24 @@
+#pragma once
+
+#include "scene/Actor.h"
+
+class DMesh;
+class DTexture;
+class DShaderProgram;
+
+class AFloorActor : public AActor
+{
+private:
+    DMesh *Mesh;
+    DTexture *Texture;
+    DShaderProgram *Shader;
+
+public:
+    AFloorActor(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader);
+    virtual ~AFloorActor();
+
+public:
+    virtual void Update(double DeltaTime) override;
+    virtual void SubmitRender(class DRenderer *Renderer) override;
+};
+

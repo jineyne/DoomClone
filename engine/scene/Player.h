@@ -4,21 +4,22 @@
 
 class DInput;
 class DCamera;
+class DLevelCollision;
 
 class APlayer : public AActor
 {
 private:
     DInput *Input;
     DCamera *Camera;
+    const DLevelCollision *Collision;
     float MoveSpeed;
     float RotationSpeed;
     float YawRadians;
 
 public:
-    APlayer(DInput *InInput, DCamera *InCamera);
+    APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCollision);
     virtual ~APlayer();
 
 public:
     virtual void Update(double DeltaTime) override;
 };
-

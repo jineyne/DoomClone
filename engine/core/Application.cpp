@@ -10,13 +10,18 @@
 #include "graphics/Texture.h"
 #include "graphics/GLContext.h"
 #include "graphics/Renderer.h"
+#include "level/LevelCollision.h"
 #include "resource/ResourceManager.h"
 #include "scene/CubeActor.h"
 #include "scene/Player.h"
+#include "scene/WallActor.h"
 #include "scene/Scene.h"
 #include "scene/SceneManager.h"
+#include "level/LevelMap.h"
 #include "math/Matrix.h"
 #include "math/Vector.h"
+#include "scene/CeilingActor.h"
+#include "scene/FloorActor.h"
 #include "window/Window.h"
 #include "window/Input.h"
 
@@ -121,6 +126,8 @@ DApplication::DApplication()
     , Renderer(0)
     , SceneManager(0)
     , ResourceManager(0)
+    , LevelMap(0)
+    , LevelCollision(0)
 {
 }
 
@@ -210,17 +217,107 @@ bool DApplication::Initialize()
     }
 
     Camera = new DCamera();
-    Camera->SetPosition(FVector3(0.0f, 0.0f, 3.0f));
     float Aspect = static_cast<float>(Window->GetWidth()) / static_cast<float>(Window->GetHeight());
     Camera->SetPerspective(45.0f, Aspect, 0.1f, 100.0f);
+
+    LevelMap = new DLevelMap();
+    std::string LevelPath;
+    if (!ResourceManager->GetAssetFullPath("levels/test_level.txt", LevelPath))
+    {
+        DLog::Info("Failed to resolve level path.");
+        return false;
+    }
+
+    if (!LevelMap->LoadFromFile(LevelPath.c_str()))
+    {
+        DLog::Info("Failed to load level file.");
+        return false;
+    }
 
     SceneManager = new DSceneManager();
     DScene *Scene = new DScene();
 
-    ACubeActor *CubeActor = new ACubeActor(Mesh, Texture, Shader);
-    Scene->AddActor(CubeActor);
+    const float TileSize = 1.0f;
+    const float WallHeight = 2.0f;
+    int LayerCount = LevelMap->GetLayerCount();
+    for (int LayerIndex = 0; LayerIndex < LayerCount; ++LayerIndex)
+    {
+        const FLevelLayer *Layer = LevelMap->GetLayer(LayerIndex);
+        if (Layer == 0)
+        {
+            continue;
+        }
 
-    APlayer *Player = new APlayer(Input, Camera);
+        for (int Y = 0; Y < Layer->Height; ++Y)
+        {
+            for (int X = 0; X < Layer->Width; ++X)
+            {
+                const FLevelTile &Tile = Layer->GetTile(X, Y);
+
+                float WorldX = static_cast<float>(X) * TileSize;
+                float WorldZ = static_cast<float>(Y) * TileSize;
+
+                // Floor
+                {
+                    AFloorActor *Floor = new AFloorActor(Mesh, Texture, Shader);
+                    FTransform FloorTransform;
+                    FloorTransform.Position = FVector3(WorldX, 0.0f, WorldZ);
+                    FloorTransform.Scale = FVector3(1.0f, 0.1f, 1.0f);
+                    Floor->SetTransform(FloorTransform);
+                    Scene->AddActor(Floor);
+                }
+
+                // Ceiling
+                {
+                    float CeilingHeight = WallHeight;
+                    ACeilingActor *Ceiling = new ACeilingActor(Mesh, Texture, Shader);
+                    FTransform CeilingTransform;
+                    CeilingTransform.Position = FVector3(WorldX, CeilingHeight, WorldZ);
+                    CeilingTransform.Scale = FVector3(1.0f, 0.1f, 1.0f);
+                    Ceiling->SetTransform(CeilingTransform);
+                    Scene->AddActor(Ceiling);
+                }
+
+                if (!Tile.bSolid)
+                {
+                    continue;
+                }
+
+                // Wall
+                float WorldY = WallHeight * 0.5f;
+
+                AWallActor *WallActor = new AWallActor(Mesh, Texture, Shader);
+                FTransform Transform;
+                Transform.Position = FVector3(WorldX, WorldY, WorldZ);
+                Transform.Scale = FVector3(1.0f, WallHeight, 1.0f);
+                WallActor->SetTransform(Transform);
+
+                Scene->AddActor(WallActor);
+            }
+        }
+    }
+
+    FVector3 PlayerPosition(0.0f, 0.0f, 0.0f);
+    if (LevelMap->HasPlayerSpawn())
+    {
+        int SpawnLayer = LevelMap->GetPlayerLayer();
+        int SpawnTileX = LevelMap->GetPlayerTileX();
+        int SpawnTileY = LevelMap->GetPlayerTileY();
+
+        PlayerPosition.X = static_cast<float>(SpawnTileX) * TileSize;
+        PlayerPosition.Y = static_cast<float>(SpawnLayer) * TileSize;
+        PlayerPosition.Z = static_cast<float>(SpawnTileY) * TileSize;
+    }
+
+    Camera->SetPosition(FVector3(PlayerPosition.X, PlayerPosition.Y + 0.5f, PlayerPosition.Z));
+
+    LevelCollision = new DLevelCollision(LevelMap, TileSize, 0.3f);
+
+    APlayer *Player = new APlayer(Input, Camera, LevelCollision);
+    FTransform PlayerTransform;
+    PlayerTransform.Position = PlayerPosition;
+    Player->SetTransform(PlayerTransform);
+
     Scene->AddActor(Player);
 
     SceneManager->SetCurrentScene(Scene);
@@ -234,6 +331,18 @@ bool DApplication::Initialize()
 
 void DApplication::Shutdown()
 {
+    if (LevelCollision != 0)
+    {
+        delete LevelCollision;
+        LevelCollision = 0;
+    }
+
+    if (LevelMap != 0)
+    {
+        delete LevelMap;
+        LevelMap = 0;
+    }
+
     if (Camera != 0)
     {
         delete Camera;

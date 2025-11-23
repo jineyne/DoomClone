@@ -183,6 +183,11 @@ bool DResourceManager::ResolveAssetPath(const std::string &RelativePath, std::st
     return true;
 }
 
+bool DResourceManager::GetAssetFullPath(const std::string &RelativePath, std::string &OutFullPath) const
+{
+    return ResolveAssetPath(RelativePath, OutFullPath);
+}
+
 void DResourceManager::ScanAssets()
 {
     AssetPathMap.clear();
