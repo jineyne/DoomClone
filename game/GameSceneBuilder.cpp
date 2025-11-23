@@ -296,7 +296,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
         }
     }
 
-    // Simple walls from linedefs
+    // Simple walls from linedefs (add solid and upper walls)
     for (size_t LineIndex = 0; LineIndex < Linedefs.size(); ++LineIndex)
     {
         const FLevelLinedef &LineDef = Linedefs[LineIndex];
@@ -312,7 +312,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
             continue;
         }
 
-        const FLevelSector &Sector = Sectors[static_cast<size_t>(LineDef.FrontSector)];
+        const FLevelSector &FrontSector = Sectors[static_cast<size_t>(LineDef.FrontSector)];
         const FMapVertex &V1 = Vertices[static_cast<size_t>(LineDef.Vertex1)];
         const FMapVertex &V2 = Vertices[static_cast<size_t>(LineDef.Vertex2)];
 
@@ -331,25 +331,68 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
 
         float CenterX = 0.5f * (X1 + X2);
         float CenterZ = 0.5f * (Z1 + Z2);
-        float CenterY = 0.5f * (Sector.FloorHeight + Sector.CeilingHeight);
-        float Height = Sector.CeilingHeight - Sector.FloorHeight;
-
-        std::string WallTexPath = "textures/" + Sector.WallTexture;
-        DTexture *WallTexture = Resources->LoadTexture(WallTexPath);
-
-        if (WallTexture != 0)
+        // Solid wall when there is no back sector
+        if (LineDef.BackSector < 0)
         {
-            AWallActor *WallActor = new AWallActor(QuadMesh, WallTexture, Shader);
-            FTransform WallTransform;
-            WallTransform.Position = FVector3(CenterX, CenterY, CenterZ);
-            WallTransform.Scale = FVector3(Length, Height, 1.0f);
+            float CenterY = 0.5f * (FrontSector.FloorHeight + FrontSector.CeilingHeight);
+            float Height = FrontSector.CeilingHeight - FrontSector.FloorHeight;
 
-            float Yaw = std::atan2(DZ, DX);
-            FVector3 Euler(0.0f, Yaw, 0.0f);
-            WallTransform.SetRotationFromEuler(Euler);
+            std::string WallTexPath = "textures/" + FrontSector.WallTexture;
+            DTexture *WallTexture = Resources->LoadTexture(WallTexPath);
 
-            WallActor->SetTransform(WallTransform);
-            Scene->AddActor(WallActor);
+            if (WallTexture != 0)
+            {
+                AWallActor *WallActor = new AWallActor(QuadMesh, WallTexture, Shader);
+                FTransform WallTransform;
+                WallTransform.Position = FVector3(CenterX, CenterY, CenterZ);
+                WallTransform.Scale = FVector3(Length, Height, 1.0f);
+
+                float Yaw = std::atan2(DZ, DX);
+                FVector3 Euler(0.0f, Yaw, 0.0f);
+                WallTransform.SetRotationFromEuler(Euler);
+
+                WallActor->SetTransform(WallTransform);
+                Scene->AddActor(WallActor);
+            }
+        }
+        else
+        {
+            // Portal between sectors: add upper wall if ceiling heights differ
+            if (LineDef.BackSector >= 0 && LineDef.BackSector < static_cast<int>(Sectors.size()))
+            {
+                const FLevelSector &BackSector = Sectors[static_cast<size_t>(LineDef.BackSector)];
+
+                float FrontCeil = FrontSector.CeilingHeight;
+                float BackCeil = BackSector.CeilingHeight;
+
+                float UpperTop = FrontCeil > BackCeil ? FrontCeil : BackCeil;
+                float UpperBottom = FrontCeil > BackCeil ? BackCeil : FrontCeil;
+
+                if (UpperTop > UpperBottom + 0.001f)
+                {
+                    float CenterY = 0.5f * (UpperTop + UpperBottom);
+                    float Height = UpperTop - UpperBottom;
+
+                    const FLevelSector &HighSector = (FrontCeil > BackCeil) ? FrontSector : BackSector;
+                    std::string WallTexPath = "textures/" + HighSector.WallTexture;
+                    DTexture *WallTexture = Resources->LoadTexture(WallTexPath);
+
+                    if (WallTexture != 0)
+                    {
+                        AWallActor *WallActor = new AWallActor(QuadMesh, WallTexture, Shader);
+                        FTransform WallTransform;
+                        WallTransform.Position = FVector3(CenterX, CenterY, CenterZ);
+                        WallTransform.Scale = FVector3(Length, Height, 1.0f);
+
+                        float Yaw = std::atan2(DZ, DX);
+                        FVector3 Euler(0.0f, Yaw, 0.0f);
+                        WallTransform.SetRotationFromEuler(Euler);
+
+                        WallActor->SetTransform(WallTransform);
+                        Scene->AddActor(WallActor);
+                    }
+                }
+            }
         }
     }
 

@@ -1,17 +1,48 @@
-vertices 4
+vertices 12
+; room A
 vertex 0 0 0
-vertex 1 10 0
-vertex 2 10 10
-vertex 3 0 10
+vertex 1 8 0
+vertex 2 8 6
+vertex 3 0 6
 
-sectors 1
+; corridor between A and B
+vertex 4 8 2
+vertex 5 12 2
+vertex 6 12 4
+vertex 7 8 4
+
+; room B
+vertex 8 12 0
+vertex 9 20 0
+vertex 10 20 6
+vertex 11 12 6
+
+sectors 3
 sector 0 floor 0 ceil 2 floor_tex FLOOR_1A.PNG ceil_tex TILE_1A.PNG wall_tex BRICK_1A.PNG
+sector 1 floor 0 ceil 2 floor_tex FLOOR_3A.PNG ceil_tex TILE_2C.PNG wall_tex TECH_4E.PNG
+sector 2 floor 0 ceil 3 floor_tex FLOOR_4A.PNG ceil_tex TILE_1A.PNG wall_tex STEEL_1A.PNG
 
-linedefs 4
+linedefs 15
+; room A (sector 0), right wall split around doorway
 line 0 1 front 0 back -1
-line 1 2 front 0 back -1
+line 1 4 front 0 back -1
+line 7 2 front 0 back -1
 line 2 3 front 0 back -1
 line 3 0 front 0 back -1
 
+; corridor (sector 1), left/right walls are portals
+line 4 5 front 1 back -1         ; bottom
+line 5 6 front 1 back 2          ; portal to room B
+line 6 7 front 1 back -1         ; top
+line 4 7 front 1 back 0          ; portal to room A
+
+; room B (sector 2), left wall split around doorway
+line 8 9   front 2 back -1       ; bottom
+line 9 10  front 2 back -1       ; right
+line 10 11 front 2 back -1       ; top
+line 11 6  front 2 back -1       ; left top segment
+line 6 5   front 2 back 1        ; portal to corridor
+line 5 8   front 2 back -1       ; left bottom segment
+
 things 1
-thing 5 5 player_start
+thing 5 3 player_start

@@ -34,6 +34,13 @@ void DLevelCollision::ResolveMovement(FVector3 &Position, const FVector3 &Desire
                 continue;
             }
 
+            // Treat lines that have a back sector as portals between sectors,
+            // not as solid blocking walls.
+            if (LineDef.BackSector >= 0)
+            {
+                continue;
+            }
+
             if (LineDef.Vertex1 < 0 || LineDef.Vertex1 >= static_cast<int>(Vertices.size()) ||
                 LineDef.Vertex2 < 0 || LineDef.Vertex2 >= static_cast<int>(Vertices.size()))
             {
