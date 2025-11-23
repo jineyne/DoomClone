@@ -27,6 +27,8 @@ void DInput::Initialize(DWindow *InWindow)
         LastMouseX = X;
         LastMouseY = Y;
         bMouseInitialized = true;
+
+        glfwSetInputMode(Window->GetNativeHandle(), GLFW_CURSOR, GLFW_CURSOR_DISABLED);
     }
 }
 

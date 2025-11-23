@@ -149,7 +149,7 @@ bool DLevelMap::LoadFromFile(const char *Path)
                 FLevelTile &Tile = Layer.Tiles[static_cast<size_t>(Y * Width + X)];
                 Tile.Symbol = Symbol;
 
-                if (Symbol == '#')
+                if (Symbol == '#' || Symbol == 'P' || Symbol == 'p' || Symbol == '1' || Symbol == '2')
                 {
                     Tile.bSolid = true;
                 }
@@ -158,7 +158,7 @@ bool DLevelMap::LoadFromFile(const char *Path)
                     Tile.bSolid = false;
                 }
 
-                if (Symbol == 'P' && PlayerLayerIndex < 0)
+                if (Symbol == '@' && PlayerLayerIndex < 0)
                 {
                     PlayerLayerIndex = CurrentLayer;
                     PlayerTileX = X;
@@ -205,4 +205,3 @@ int DLevelMap::GetPlayerTileY() const
 {
     return PlayerTileY;
 }
-

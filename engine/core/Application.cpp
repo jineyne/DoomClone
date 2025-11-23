@@ -15,6 +15,9 @@
 #include "scene/CubeActor.h"
 #include "scene/Player.h"
 #include "scene/WallActor.h"
+#include "scene/FloorActor.h"
+#include "scene/CeilingActor.h"
+#include "scene/Enemy.h"
 #include "scene/Scene.h"
 #include "scene/SceneManager.h"
 #include "level/LevelMap.h"
@@ -110,6 +113,27 @@ namespace
         OutVertexCount = static_cast<int>(sizeof(CubeVertices) / sizeof(float));
         OutIndices = CubeIndices;
         OutIndexCount = static_cast<int>(sizeof(CubeIndices) / sizeof(unsigned int));
+    }
+
+    void BuildEnemyPlaneData(float *&OutVertices, int &OutVertexCount, unsigned int *&OutIndices, int &OutIndexCount)
+    {
+        static float PlaneVertices[] = {
+            // position           // normal        // texcoord
+            -0.5f, 0.0f, 0.0f,     0.0f, 0.0f, 1.0f,  0.0f, 0.0f,
+             0.5f, 0.0f, 0.0f,     0.0f, 0.0f, 1.0f,  1.0f, 0.0f,
+             0.5f, 1.0f, 0.0f,     0.0f, 0.0f, 1.0f,  1.0f, 1.0f,
+            -0.5f, 1.0f, 0.0f,     0.0f, 0.0f, 1.0f,  0.0f, 1.0f,
+        };
+
+        static unsigned int PlaneIndices[] = {
+            0, 1, 2,
+            2, 3, 0
+        };
+
+        OutVertices = PlaneVertices;
+        OutVertexCount = static_cast<int>(sizeof(PlaneVertices) / sizeof(float));
+        OutIndices = PlaneIndices;
+        OutIndexCount = static_cast<int>(sizeof(PlaneIndices) / sizeof(unsigned int));
     }
 }
 
@@ -210,6 +234,22 @@ bool DApplication::Initialize()
 
     Mesh = ResourceManager->RegisterMesh("cube", CubeMesh);
 
+    float *EnemyVertices = 0;
+    int EnemyVertexCount = 0;
+    unsigned int *EnemyIndices = 0;
+    int EnemyIndexCount = 0;
+    BuildEnemyPlaneData(EnemyVertices, EnemyVertexCount, EnemyIndices, EnemyIndexCount);
+
+    DMesh *EnemyMesh = new DMesh();
+    if (!EnemyMesh->Initialize(EnemyVertices, EnemyVertexCount, EnemyIndices, EnemyIndexCount))
+    {
+        delete EnemyMesh;
+        DLog::Info("Failed to initialize enemy mesh.");
+        return false;
+    }
+
+    DMesh *RegisteredEnemyMesh = ResourceManager->RegisterMesh("enemy_plane", EnemyMesh);
+
     Texture = ResourceManager->LoadTexture("textures/wall.jpg");
     if (Texture == 0)
     {
@@ -283,16 +323,34 @@ bool DApplication::Initialize()
 
                 if (!Tile.bSolid)
                 {
+                    if (Tile.Symbol == 'M')
+                    {
+                        float EnemyY = BaseY;
+                        AEnemy *Enemy = new AEnemy(RegisteredEnemyMesh, Texture, Shader);
+                        FTransform EnemyTransform;
+                        EnemyTransform.Position = FVector3(WorldX, EnemyY, WorldZ);
+                        Enemy->SetTransform(EnemyTransform);
+                        Scene->AddActor(Enemy);
+                    }
                     continue;
                 }
 
-                // Wall
-                float WorldY = BaseY + WallHeight * 0.5f;
+                float SegmentHeight = WallHeight;
+                if (Tile.Symbol == 'p')
+                {
+                    SegmentHeight = WallHeight * 0.5f;
+                }
+                else if (Tile.Symbol == 'P')
+                {
+                    SegmentHeight = WallHeight * 1.5f;
+                }
+
+                float WorldY = BaseY + SegmentHeight * 0.5f;
 
                 AWallActor *WallActor = new AWallActor(Mesh, Texture, Shader);
                 FTransform Transform;
                 Transform.Position = FVector3(WorldX, WorldY, WorldZ);
-                Transform.Scale = FVector3(1.0f, WallHeight, 1.0f);
+                Transform.Scale = FVector3(1.0f, SegmentHeight, 1.0f);
                 WallActor->SetTransform(Transform);
 
                 Scene->AddActor(WallActor);
