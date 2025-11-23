@@ -85,6 +85,7 @@ struct FLevelThing
 public:
     float X;
     float Y;
+    float Height;
     std::string Type;
     int Tag;
 
@@ -92,6 +93,7 @@ public:
     FLevelThing()
         : X(0.0f)
         , Y(0.0f)
+        , Height(0.0f)
         , Type()
         , Tag(-1)
     {

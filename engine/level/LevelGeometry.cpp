@@ -188,7 +188,7 @@ bool DLevelGeometry::LoadFromFile(const char *Path)
         else if (Keyword == "thing")
         {
             FLevelThing Thing;
-            Stream >> Thing.X >> Thing.Y >> Thing.Type;
+            Stream >> Thing.X >> Thing.Y >> Thing.Height >> Thing.Type;
 
             Thing.Tag = -1;
             int ParsedTag = -1;

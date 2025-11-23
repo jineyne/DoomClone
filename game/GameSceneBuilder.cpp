@@ -305,7 +305,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
         if (Thing.Type == "player_start")
         {
             PlayerPosition.X = Thing.X;
-            PlayerPosition.Y = 1.0f;
+            PlayerPosition.Y = Thing.Height;
             PlayerPosition.Z = Thing.Y;
             break;
         }
@@ -326,7 +326,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
             {
                 AKeyActor *KeyActor = new AKeyActor(KeyMesh, KeyTexture, Shader, KeyId);
                 FTransform KeyTransform;
-                KeyTransform.Position = FVector3(Thing.X, 1.0f, Thing.Y);
+                KeyTransform.Position = FVector3(Thing.X, Thing.Height, Thing.Y);
                 KeyTransform.Scale = FVector3(0.5f, 0.5f, 0.5f);
                 KeyActor->SetTransform(KeyTransform);
                 Scene->AddActor(KeyActor);
