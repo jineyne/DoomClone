@@ -18,6 +18,11 @@ add_library(DoomCloneEngine STATIC
     graphics/Mesh.cpp
     graphics/Texture.cpp
     graphics/Renderer.cpp
+    resource/ResourceManager.cpp
+    scene/Actor.cpp
+    scene/Scene.cpp
+    scene/SceneManager.cpp
+    scene/CubeActor.cpp
     "graphics/stb_image.h")
 
 target_include_directories(DoomCloneEngine

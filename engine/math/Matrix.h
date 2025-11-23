@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "math/Vector.h"
+#include "math/Quat.h"
 
 struct FMatrix4
 {
@@ -79,6 +80,38 @@ public:
         return Result;
     }
 
+    static FMatrix4 FromQuaternion(const FQuat &Q)
+    {
+        FQuat N = FQuat::Normalize(Q);
+
+        float XX = N.X * N.X;
+        float YY = N.Y * N.Y;
+        float ZZ = N.Z * N.Z;
+        float XY = N.X * N.Y;
+        float XZ = N.X * N.Z;
+        float YZ = N.Y * N.Z;
+        float WX = N.W * N.X;
+        float WY = N.W * N.Y;
+        float WZ = N.W * N.Z;
+
+        FMatrix4 Result;
+        Result.SetIdentity();
+
+        Result.M[0] = 1.0f - 2.0f * (YY + ZZ);
+        Result.M[1] = 2.0f * (XY + WZ);
+        Result.M[2] = 2.0f * (XZ - WY);
+
+        Result.M[4] = 2.0f * (XY - WZ);
+        Result.M[5] = 1.0f - 2.0f * (XX + ZZ);
+        Result.M[6] = 2.0f * (YZ + WX);
+
+        Result.M[8] = 2.0f * (XZ + WY);
+        Result.M[9] = 2.0f * (YZ - WX);
+        Result.M[10] = 1.0f - 2.0f * (XX + YY);
+
+        return Result;
+    }
+
     static FMatrix4 LookAt(const FVector3 &Eye, const FVector3 &Center, const FVector3 &Up)
     {
         FVector3 F = FVector3::Normalize(FVector3::Subtract(Center, Eye));
@@ -130,4 +163,3 @@ inline FMatrix4 operator*(const FMatrix4 &A, const FMatrix4 &B)
 {
     return FMatrix4::Multiply(A, B);
 }
-

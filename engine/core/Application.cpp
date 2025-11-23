@@ -10,6 +10,10 @@
 #include "graphics/Texture.h"
 #include "graphics/GLContext.h"
 #include "graphics/Renderer.h"
+#include "resource/ResourceManager.h"
+#include "scene/CubeActor.h"
+#include "scene/Scene.h"
+#include "scene/SceneManager.h"
 #include "math/Matrix.h"
 #include "math/Vector.h"
 #include "window/Window.h"
@@ -113,8 +117,9 @@ DApplication::DApplication()
     , Shader(0)
     , Mesh(0)
     , Texture(0)
-    , CubeRotationRadians(0.0f)
     , Renderer(0)
+    , SceneManager(0)
+    , ResourceManager(0)
 {
 }
 
@@ -161,8 +166,15 @@ bool DApplication::Initialize()
 
     Renderer = new DRenderer();
 
-    Shader = new DShaderProgram();
-    if (!Shader->InitializeFromSource(GetBasicVertexShaderSource(), GetBasicFragmentShaderSource()))
+    ResourceManager = new DResourceManager();
+    if (!ResourceManager->Initialize())
+    {
+        DLog::Info("Failed to initialize resource manager.");
+        return false;
+    }
+
+    Shader = ResourceManager->CreateShaderFromSource("basic", GetBasicVertexShaderSource(), GetBasicFragmentShaderSource());
+    if (Shader == 0)
     {
         DLog::Info("Failed to initialize shader program.");
         return false;
@@ -174,15 +186,18 @@ bool DApplication::Initialize()
     int CubeIndexCount = 0;
     BuildCubeData(CubeVertices, CubeVertexCount, CubeIndices, CubeIndexCount);
 
-    Mesh = new DMesh();
-    if (!Mesh->Initialize(CubeVertices, CubeVertexCount, CubeIndices, CubeIndexCount))
+    DMesh *CubeMesh = new DMesh();
+    if (!CubeMesh->Initialize(CubeVertices, CubeVertexCount, CubeIndices, CubeIndexCount))
     {
+        delete CubeMesh;
         DLog::Info("Failed to initialize mesh.");
         return false;
     }
 
-    Texture = new DTexture();
-    if (!Texture->LoadFromFile("D:/Projects/DoomClone/assets/textures/wall.jpg"))
+    Mesh = ResourceManager->RegisterMesh("cube", CubeMesh);
+
+    Texture = ResourceManager->LoadTexture("textures/wall.jpg");
+    if (Texture == 0)
     {
         DLog::Info("Failed to load texture. Continuing without texture file (ensure game/assets/textures/cube.bmp exists and is 24-bit BMP).");
     }
@@ -191,6 +206,13 @@ bool DApplication::Initialize()
     Camera->SetPosition(FVector3(0.0f, 0.0f, 3.0f));
     float Aspect = static_cast<float>(Window->GetWidth()) / static_cast<float>(Window->GetHeight());
     Camera->SetPerspective(45.0f, Aspect, 0.1f, 100.0f);
+
+    SceneManager = new DSceneManager();
+    DScene *Scene = new DScene();
+
+    ACubeActor *CubeActor = new ACubeActor(Mesh, Texture, Shader);
+    Scene->AddActor(CubeActor);
+    SceneManager->SetCurrentScene(Scene);
 
     Time = new DTime();
     Time->Initialize();
@@ -207,24 +229,6 @@ bool DApplication::Initialize()
 
 void DApplication::Shutdown()
 {
-    if (Texture != 0)
-    {
-        delete Texture;
-        Texture = 0;
-    }
-
-    if (Mesh != 0)
-    {
-        delete Mesh;
-        Mesh = 0;
-    }
-
-    if (Shader != 0)
-    {
-        delete Shader;
-        Shader = 0;
-    }
-
     if (Camera != 0)
     {
         delete Camera;
@@ -235,6 +239,18 @@ void DApplication::Shutdown()
     {
         delete Renderer;
         Renderer = 0;
+    }
+
+    if (SceneManager != 0)
+    {
+        delete SceneManager;
+        SceneManager = 0;
+    }
+
+    if (ResourceManager != 0)
+    {
+        delete ResourceManager;
+        ResourceManager = 0;
     }
 
     if (Input != 0)
@@ -302,20 +318,11 @@ void DApplication::ProcessInput()
 
 void DApplication::RenderScene()
 {
-    if (Renderer == 0 || Shader == 0 || Mesh == 0 || Camera == 0)
+    if (Renderer == 0 || Camera == 0 || SceneManager == 0)
     {
         return;
     }
 
-    double DeltaTime = 0.0;
-    if (Time != 0)
-    {
-        DeltaTime = Time->GetDeltaTime();
-    }
-
-    CubeRotationRadians += static_cast<float>(DeltaTime) * 1.0f;
-
-    FMatrix4 Model = FMatrix4::RotationY(CubeRotationRadians);
     FMatrix4 View = Camera->GetViewMatrix();
     FMatrix4 Projection = Camera->GetProjectionMatrix();
 
@@ -323,14 +330,19 @@ void DApplication::RenderScene()
 
     Renderer->SetViewProjection(ViewProjection);
 
-    FRenderElement Element;
-    Element.Mesh = Mesh;
-    Element.Texture = Texture;
-    Element.Shader = Shader;
-    Element.WorldMatrix = Model;
-    Element.bDepthTest = true;
-    Element.bTransparent = false;
+    double DeltaTime = 0.0;
+    if (Time != 0)
+    {
+        DeltaTime = Time->GetDeltaTime();
+    }
 
-    Renderer->Submit(Element);
+    DScene *Scene = SceneManager->GetCurrentScene();
+    if (Scene == 0)
+    {
+        return;
+    }
+
+    Scene->UpdateActors(DeltaTime);
+    Scene->CollectRenderElements(Renderer);
     Renderer->RenderAll();
 }

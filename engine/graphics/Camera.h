@@ -5,6 +5,14 @@
 
 class DCamera
 {
+private:
+    FVector3 Position;
+    FVector3 Front;
+    FVector3 Up;
+
+    FMatrix4 View;
+    FMatrix4 Projection;
+
 public:
     DCamera();
 
@@ -19,13 +27,4 @@ public:
 
 private:
     void UpdateViewMatrix();
-
-private:
-    FVector3 Position;
-    FVector3 Front;
-    FVector3 Up;
-
-    FMatrix4 View;
-    FMatrix4 Projection;
 };
-

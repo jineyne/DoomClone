@@ -9,9 +9,25 @@ class DShaderProgram;
 class DMesh;
 class DTexture;
 class DRenderer;
+class DSceneManager;
+class DResourceManager;
 
 class DApplication
 {
+private:
+    bool bIsRunning;
+    DTime *Time;
+    DWindow *Window;
+    DInput *Input;
+    DGLContext *GraphicsContext;
+    DCamera *Camera;
+    DShaderProgram *Shader;
+    DMesh *Mesh;
+    DTexture *Texture;
+    DRenderer *Renderer;
+    DSceneManager *SceneManager;
+    DResourceManager *ResourceManager;
+
 public:
     DApplication();
     ~DApplication();
@@ -25,17 +41,4 @@ private:
     void MainLoop();
     void ProcessInput();
     void RenderScene();
-
-private:
-    bool bIsRunning;
-    DTime *Time;
-    DWindow *Window;
-    DInput *Input;
-    DGLContext *GraphicsContext;
-    DCamera *Camera;
-    DShaderProgram *Shader;
-    DMesh *Mesh;
-    DTexture *Texture;
-    float CubeRotationRadians;
-    DRenderer *Renderer;
 };

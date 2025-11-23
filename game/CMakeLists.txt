@@ -16,4 +16,3 @@ target_include_directories(DoomCloneGame
     PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/../engine
 )
-
