@@ -43,6 +43,13 @@ public:
     }
 };
 
+enum EDoorType
+{
+    Door_None = 0,
+    Door_Vertical,
+    Door_Sliding
+};
+
 struct FLevelLinedef
 {
 public:
@@ -50,6 +57,10 @@ public:
     int Vertex2;
     int FrontSector;
     int BackSector;
+    bool bIsDoor;
+    int DoorTag;
+    EDoorType DoorType;
+    float DoorSpeed;
 
 public:
     FLevelLinedef()
@@ -57,6 +68,10 @@ public:
         , Vertex2(-1)
         , FrontSector(-1)
         , BackSector(-1)
+        , bIsDoor(false)
+        , DoorTag(-1)
+        , DoorType(Door_None)
+        , DoorSpeed(1.0f)
     {
     }
 };
@@ -97,4 +112,3 @@ public:
     const std::vector<FLevelLinedef> &GetLinedefs() const;
     const std::vector<FLevelThing> &GetThings() const;
 };
-

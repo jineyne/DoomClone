@@ -1,22 +1,60 @@
 ﻿#pragma once
 
 #include "scene/Scene.h"
+#include "level/LevelCollision.h"
 
 #include <vector>
 
 class DLevelGeometry;
-class DLevelCollision;
 class APlayer;
 class AEnemy;
+class ADoorActor;
 struct FVector3;
+struct FLevelLinedef;
+enum EDoorType;
 
-class DGameScene : public DScene
+struct FDoorState
+{
+public:
+    int LinedefIndex;
+    int Tag;
+    EDoorType Type;
+    float OpenAmount;
+    float OpenSpeed;
+    bool bIsOpening;
+    bool bIsClosing;
+    ADoorActor *DoorActor;
+    FVector3 ClosedPosition;
+    float VerticalOpenHeight;
+    FVector3 SlideDirection;
+    float SlideDistance;
+
+public:
+    FDoorState()
+        : LinedefIndex(-1)
+        , Tag(-1)
+        , Type()
+        , OpenAmount(0.0f)
+        , OpenSpeed(2.0f)
+        , bIsOpening(false)
+        , bIsClosing(false)
+        , DoorActor(0)
+        , ClosedPosition()
+        , VerticalOpenHeight(0.0f)
+        , SlideDirection()
+        , SlideDistance(0.0f)
+    {
+    }
+};
+
+class DGameScene : public DScene, public IDoorQuery
 {
 private:
     DLevelGeometry *Geometry;
     DLevelCollision *LevelCollision;
     APlayer *Player;
     std::vector<AEnemy *> Enemies;
+    std::vector<FDoorState> Doors;
 
 public:
     DGameScene();
@@ -32,4 +70,14 @@ public:
     const DLevelGeometry *GetLevelMap() const;
     const DLevelCollision *GetLevelCollision() const;
     const APlayer *GetPlayer() const;
+
+public:
+    FDoorState *CreateDoorState();
+    FDoorState *FindDoorStateByLinedef(int LinedefIndex);
+    void ReserveDoors(int Capacity);
+    void ToggleDoorByTag(int Tag);
+    void ToggleNearestDoor(const FVector3 &Position, float MaxDistance);
+
+public:
+    virtual bool IsDoorClosed(int LinedefIndex) const override;
 };

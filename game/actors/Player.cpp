@@ -24,6 +24,7 @@ APlayer::APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCo
     , Deceleration(10.0f)
     , WalkTime(0.0f)
     , bWasFirePressed(false)
+    , bWasInteractPressed(false)
 {
 }
 
@@ -198,10 +199,10 @@ void APlayer::Update(double DeltaTime)
         Camera->LookAt(Target, Up);
 
         bool bIsFirePressed = Input->IsMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT);
-        bool bJustPressed = bIsFirePressed && !bWasFirePressed;
+        bool bFireJustPressed = bIsFirePressed && !bWasFirePressed;
         bWasFirePressed = bIsFirePressed;
 
-        if (bJustPressed && GameScene != 0)
+        if (bFireJustPressed && GameScene != 0)
         {
             FVector3 Origin = CameraPosition;
             FVector3 Direction = Forward;
@@ -219,6 +220,16 @@ void APlayer::Update(double DeltaTime)
             const float Damage = 25.0f;
 
             GameScene->ApplyHitscanDamage(Origin, Direction, MaxDistance, Damage);
+        }
+
+        bool bIsInteractPressed = Input->IsKeyPressed(GLFW_KEY_E);
+        bool bInteractJustPressed = bIsInteractPressed && !bWasInteractPressed;
+        bWasInteractPressed = bIsInteractPressed;
+
+        if (GameScene != 0 && bInteractJustPressed)
+        {
+            const float DoorInteractDistance = 2.0f;
+            GameScene->ToggleNearestDoor(Position, DoorInteractDistance);
         }
     }
 }

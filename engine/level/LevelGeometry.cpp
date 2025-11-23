@@ -128,9 +128,6 @@ bool DLevelGeometry::LoadFromFile(const char *Path)
         {
             FLevelLinedef LineDef;
 
-            std::string FrontToken;
-            std::string BackToken;
-
             Stream >> LineDef.Vertex1 >> LineDef.Vertex2;
 
             while (Stream >> Keyword)
@@ -142,6 +139,35 @@ bool DLevelGeometry::LoadFromFile(const char *Path)
                 else if (Keyword == "back")
                 {
                     Stream >> LineDef.BackSector;
+                }
+                else if (Keyword == "door")
+                {
+                    LineDef.bIsDoor = true;
+                }
+                else if (Keyword == "type")
+                {
+                    std::string TypeString;
+                    Stream >> TypeString;
+                    if (TypeString == "vertical")
+                    {
+                        LineDef.DoorType = Door_Vertical;
+                    }
+                    else if (TypeString == "sliding")
+                    {
+                        LineDef.DoorType = Door_Sliding;
+                    }
+                    else
+                    {
+                        LineDef.DoorType = Door_None;
+                    }
+                }
+                else if (Keyword == "tag")
+                {
+                    Stream >> LineDef.DoorTag;
+                }
+                else if (Keyword == "speed")
+                {
+                    Stream >> LineDef.DoorSpeed;
                 }
             }
 
@@ -181,4 +207,3 @@ const std::vector<FLevelThing> &DLevelGeometry::GetThings() const
 {
     return Things;
 }
-

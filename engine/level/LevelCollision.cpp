@@ -4,8 +4,9 @@
 
 #include "level/LevelGeometry.h"
 
-DLevelCollision::DLevelCollision(const DLevelGeometry *InGeometry, float InPlayerRadius)
+DLevelCollision::DLevelCollision(const DLevelGeometry *InGeometry, float InPlayerRadius, const IDoorQuery *InDoorQuery)
     : Geometry(InGeometry)
+    , DoorQuery(InDoorQuery)
     , PlayerRadius(InPlayerRadius)
 {
 }
@@ -39,11 +40,17 @@ void DLevelCollision::ResolveMovement(FVector3 &Position, const FVector3 &Desire
 
             bool bIsBlocking = false;
 
-            if (LineDef.BackSector < 0)
+            if (DoorQuery != 0 && DoorQuery->IsDoorClosed(static_cast<int>(Index)))
             {
                 bIsBlocking = true;
             }
-            else if (!Sectors.empty() &&
+
+            if (!bIsBlocking && LineDef.BackSector < 0)
+            {
+                bIsBlocking = true;
+            }
+            else if (!bIsBlocking &&
+                     !Sectors.empty() &&
                      LineDef.FrontSector < static_cast<int>(Sectors.size()) &&
                      LineDef.BackSector < static_cast<int>(Sectors.size()))
             {

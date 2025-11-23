@@ -10,6 +10,7 @@
 #include "actors/CeilingActor.h"
 #include "actors/Enemy.h"
 #include "actors/FloorActor.h"
+#include "actors/DoorActor.h"
 #include "actors/Player.h"
 #include "actors/WallActor.h"
 #include "window/Input.h"
@@ -114,6 +115,8 @@ namespace
         OutIndices = QuadIndices;
         OutIndexCount = static_cast<int>(sizeof(QuadIndices) / sizeof(unsigned int));
     }
+
+    const float DOOR_NORMAL_OFFSET = 0.01f;
 }
 
 DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamera *Camera, DInput *Input)
@@ -186,6 +189,12 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
     const std::vector<FLevelSector> &Sectors = Geometry->GetSectors();
     const std::vector<FLevelLinedef> &Linedefs = Geometry->GetLinedefs();
 
+    Scene->ReserveDoors(static_cast<int>(Linedefs.size()));
+
+    // Precompute sector centers in XZ for later door offsets
+    std::vector<FVector3> SectorCenters;
+    SectorCenters.resize(Sectors.size());
+
     // Build simple geometry: for each sector, create a single floor/ceiling box
     for (size_t SectorIndex = 0; SectorIndex < Sectors.size(); ++SectorIndex)
     {
@@ -249,6 +258,11 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
         float Width = MaxX - MinX;
         float Depth = MaxY - MinY;
 
+        if (SectorIndex < SectorCenters.size())
+        {
+            SectorCenters[SectorIndex] = FVector3(CenterX, 0.0f, CenterZ);
+        }
+
         std::string FloorTexPath = "textures/" + Sector.FloorTexture;
         std::string CeilTexPath = "textures/" + Sector.CeilingTexture;
 
@@ -296,7 +310,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
         }
     }
 
-    // Simple walls from linedefs (add solid and upper walls)
+    // Simple walls from linedefs (add solid walls, portals, and doors)
     for (size_t LineIndex = 0; LineIndex < Linedefs.size(); ++LineIndex)
     {
         const FLevelLinedef &LineDef = Linedefs[LineIndex];
@@ -313,6 +327,11 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
         }
 
         const FLevelSector &FrontSector = Sectors[static_cast<size_t>(LineDef.FrontSector)];
+        const FLevelSector *BackSectorPtr = 0;
+        if (LineDef.BackSector >= 0 && LineDef.BackSector < static_cast<int>(Sectors.size()))
+        {
+            BackSectorPtr = &Sectors[static_cast<size_t>(LineDef.BackSector)];
+        }
         const FMapVertex &V1 = Vertices[static_cast<size_t>(LineDef.Vertex1)];
         const FMapVertex &V2 = Vertices[static_cast<size_t>(LineDef.Vertex2)];
 
@@ -331,6 +350,91 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
 
         float CenterX = 0.5f * (X1 + X2);
         float CenterZ = 0.5f * (Z1 + Z2);
+
+        if (LineDef.bIsDoor && BackSectorPtr != 0 && LineDef.DoorType != Door_None)
+        {
+            float FrontFloor = FrontSector.FloorHeight;
+            float BackFloor = BackSectorPtr->FloorHeight;
+            float FrontCeil = FrontSector.CeilingHeight;
+            float BackCeil = BackSectorPtr->CeilingHeight;
+
+            float FloorMin = (FrontFloor < BackFloor) ? FrontFloor : BackFloor;
+            float CeilMax = (FrontCeil > BackCeil) ? FrontCeil : BackCeil;
+
+            float CenterY = 0.5f * (FloorMin + CeilMax);
+            float Height = CeilMax - FloorMin;
+
+            std::string WallTexPath = "textures/" + FrontSector.WallTexture;
+            DTexture *WallTexture = Resources->LoadTexture(WallTexPath);
+
+            if (WallTexture != 0)
+            {
+                float NormalX = 0.0f;
+                float NormalZ = 0.0f;
+                if (Length > 0.0001f)
+                {
+                    float InvLength = 1.0f / Length;
+                    NormalX = -DZ * InvLength;
+                    NormalZ = DX * InvLength;
+                }
+
+                float OffsetX = CenterX;
+                float OffsetZ = CenterZ;
+
+                if (LineDef.FrontSector >= 0 && LineDef.FrontSector < static_cast<int>(SectorCenters.size()))
+                {
+                    const FVector3 &FrontCenter = SectorCenters[static_cast<size_t>(LineDef.FrontSector)];
+                    FVector3 DoorCenter(CenterX, 0.0f, CenterZ);
+
+                    float ToDoorX = DoorCenter.X - FrontCenter.X;
+                    float ToDoorZ = DoorCenter.Z - FrontCenter.Z;
+
+                    float Dot = ToDoorX * NormalX + ToDoorZ * NormalZ;
+                    float OffsetSign = (Dot > 0.0f) ? -1.0f : 1.0f;
+
+                    OffsetX = CenterX + NormalX * DOOR_NORMAL_OFFSET * OffsetSign;
+                    OffsetZ = CenterZ + NormalZ * DOOR_NORMAL_OFFSET * OffsetSign;
+                }
+
+                FDoorState *DoorState = Scene->CreateDoorState();
+                DoorState->LinedefIndex = static_cast<int>(LineIndex);
+                DoorState->Tag = LineDef.DoorTag;
+                DoorState->Type = LineDef.DoorType;
+                DoorState->OpenAmount = 0.0f;
+                DoorState->OpenSpeed = LineDef.DoorSpeed > 0.0f ? LineDef.DoorSpeed : 2.0f;
+                DoorState->ClosedPosition = FVector3(OffsetX, CenterY, OffsetZ);
+                DoorState->VerticalOpenHeight = Height + 0.5f;
+
+                DoorState->SlideDirection = FVector3(0.0f, 0.0f, 0.0f);
+                DoorState->SlideDistance = Length;
+
+                if (Length > 0.0001f)
+                {
+                    float InvLength = 1.0f / Length;
+                    float DirX = DX * InvLength;
+                    float DirZ = DZ * InvLength;
+                    DoorState->SlideDirection = FVector3(DirX, 0.0f, DirZ);
+                }
+
+                ADoorActor *DoorActor = new ADoorActor(QuadMesh, WallTexture, Shader, DoorState);
+
+                FTransform DoorTransform;
+                DoorTransform.Position = DoorState->ClosedPosition;
+                DoorTransform.Scale = FVector3(Length, Height, 1.0f);
+
+                float Yaw = std::atan2(DZ, DX);
+                FVector3 Euler(0.0f, Yaw, 0.0f);
+                DoorTransform.SetRotationFromEuler(Euler);
+
+                DoorActor->SetTransform(DoorTransform);
+
+                DoorState->DoorActor = DoorActor;
+
+                Scene->AddActor(DoorActor);
+            }
+
+            continue;
+        }
         // Solid wall when there is no back sector
         if (LineDef.BackSector < 0)
         {
@@ -429,7 +533,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
         }
     }
 
-    DLevelCollision *Collision = new DLevelCollision(Geometry, 0.3f);
+    DLevelCollision *Collision = new DLevelCollision(Geometry, 0.3f, Scene);
     Scene->SetLevel(Geometry, Collision);
 
     if (Camera != 0)

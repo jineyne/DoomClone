@@ -24,6 +24,7 @@ private:
     float Deceleration;
     float WalkTime;
     bool bWasFirePressed;
+    bool bWasInteractPressed;
 
 public:
     APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCollision, DGameScene *InGameScene);

@@ -84,7 +84,7 @@ line 4 3  front 0 back -1
 line 3 0  front 0 back -1
 
 ; corridor A-B (sector 1)
-line 4 5 front 1 back 0      ; portal to Room A
+line 4 5 front 1 back 0 door type vertical tag 1 speed 2.0 ; portal to Room A
 line 6 7 front 1 back 2      ; portal to Room B
 line 4 6 front 1 back -1     ; left wall
 line 5 7 front 1 back -1     ; right wall
@@ -113,8 +113,9 @@ line 19 15 front 4 back -1   ; left top
 line 14 16 front 4 back -1   ; left bottom
 
 ; corridor C-D (sector 5)
-line 20 21 front 5 back 4    ; portal to Room C
-line 23 22 front 5 back 6    ; portal to Room D
+line 20 21 front 5 back 4 door type sliding tag 2 speed 2.0    ; portal to Room C
+;line 23 22 front 5 back 6    ; portal to Room D
+line 23 22 front 5 back 6 door type sliding tag 3 speed 2.0    ; portal to Room D
 line 23 20 front 5 back -1   ; left
 line 22 21 front 5 back -1   ; right
 
