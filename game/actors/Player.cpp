@@ -3,15 +3,17 @@
 #include <GLFW/glfw3.h>
 #include <cmath>
 
+#include "GameScene.h"
 #include "graphics/Camera.h"
 #include "level/LevelCollision.h"
 #include "window/Input.h"
 
-APlayer::APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCollision)
+APlayer::APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCollision, DGameScene *InGameScene)
     : AActor()
     , Input(InInput)
     , Camera(InCamera)
     , Collision(InCollision)
+    , GameScene(InGameScene)
     , BaseMoveSpeed(2.0f)
     , CurrentMoveSpeed(0.0f)
     , RotationSpeed(2.0f)
@@ -21,6 +23,7 @@ APlayer::APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCo
     , Acceleration(8.0f)
     , Deceleration(10.0f)
     , WalkTime(0.0f)
+    , bWasFirePressed(false)
 {
 }
 
@@ -186,6 +189,29 @@ void APlayer::Update(double DeltaTime)
 
         FVector3 Up(0.0f, 1.0f, 0.0f);
         Camera->LookAt(Target, Up);
+
+        bool bIsFirePressed = Input->IsMouseButtonPressed(GLFW_MOUSE_BUTTON_LEFT);
+        bool bJustPressed = bIsFirePressed && !bWasFirePressed;
+        bWasFirePressed = bIsFirePressed;
+
+        if (bJustPressed && GameScene != 0)
+        {
+            FVector3 Origin = CameraPosition;
+            FVector3 Direction = Forward;
+
+            float LengthSq = Direction.X * Direction.X + Direction.Y * Direction.Y + Direction.Z * Direction.Z;
+            if (LengthSq > 0.0001f)
+            {
+                float InvLen = 1.0f / static_cast<float>(std::sqrt(LengthSq));
+                Direction.X *= InvLen;
+                Direction.Y *= InvLen;
+                Direction.Z *= InvLen;
+            }
+
+            const float MaxDistance = 20.0f;
+            const float Damage = 25.0f;
+
+            GameScene->ApplyHitscanDamage(Origin, Direction, MaxDistance, Damage);
+        }
     }
 }
-

@@ -5,6 +5,7 @@
 class DInput;
 class DCamera;
 class DLevelCollision;
+class DGameScene;
 
 class APlayer : public AActor
 {
@@ -12,6 +13,7 @@ private:
     DInput *Input;
     DCamera *Camera;
     const DLevelCollision *Collision;
+    DGameScene *GameScene;
     float BaseMoveSpeed;
     float CurrentMoveSpeed;
     float RotationSpeed;
@@ -21,12 +23,12 @@ private:
     float Acceleration;
     float Deceleration;
     float WalkTime;
+    bool bWasFirePressed;
 
 public:
-    APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCollision);
+    APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCollision, DGameScene *InGameScene);
     virtual ~APlayer();
 
 public:
     virtual void Update(double DeltaTime) override;
 };
-

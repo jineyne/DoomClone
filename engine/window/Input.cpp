@@ -71,3 +71,14 @@ void DInput::GetMouseDelta(double &OutDeltaX, double &OutDeltaY)
     LastMouseX = CurrentX;
     LastMouseY = CurrentY;
 }
+
+bool DInput::IsMouseButtonPressed(int Button) const
+{
+    if (Window == 0 || Window->GetNativeHandle() == 0)
+    {
+        return false;
+    }
+
+    int State = glfwGetMouseButton(Window->GetNativeHandle(), Button);
+    return State == GLFW_PRESS;
+}

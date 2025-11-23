@@ -207,11 +207,12 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
                     if (Tile.Symbol == 'M')
                     {
                         float EnemyY = BaseY;
-                        AEnemy *Enemy = new AEnemy(RegisteredEnemyMesh, Texture, Shader);
+                        AEnemy *Enemy = new AEnemy(RegisteredEnemyMesh, Texture, Shader, Scene);
                         FTransform EnemyTransform;
                         EnemyTransform.Position = FVector3(WorldX, EnemyY, WorldZ);
                         Enemy->SetTransform(EnemyTransform);
                         Scene->AddActor(Enemy);
+                        Scene->AddEnemy(Enemy);
                     }
                     continue;
                 }
@@ -240,7 +241,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
     }
 
     DLevelCollision *LevelCollision = new DLevelCollision(LevelMap, TileSize, 0.3f);
-    Scene->SetLevel(LevelMap, LevelCollision);
+    Scene->SetLevel(LevelMap, LevelCollision, TileSize);
 
     FVector3 PlayerPosition(0.0f, 0.0f, 0.0f);
     if (LevelMap->HasPlayerSpawn())
@@ -261,12 +262,13 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
 
     const DLevelCollision *SceneCollision = Scene->GetLevelCollision();
 
-    APlayer *Player = new APlayer(Input, Camera, SceneCollision);
+    APlayer *Player = new APlayer(Input, Camera, SceneCollision, Scene);
     FTransform PlayerTransform;
     PlayerTransform.Position = PlayerPosition;
     Player->SetTransform(PlayerTransform);
 
     Scene->AddActor(Player);
+    Scene->SetPlayer(Player);
 
     return Scene;
 }

@@ -20,4 +20,5 @@ public:
 public:
     bool IsKeyPressed(int Key) const;
     void GetMouseDelta(double &OutDeltaX, double &OutDeltaY);
+    bool IsMouseButtonPressed(int Button) const;
 };
