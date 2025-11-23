@@ -29,6 +29,7 @@ public:
     DTexture *GetTexture(const std::string &Id) const;
 
     DShaderProgram *CreateShaderFromSource(const std::string &Id, const char *VertexSource, const char *FragmentSource);
+    DShaderProgram *CreateShaderFromFiles(const std::string &Id, const std::string &VertexRelativePath, const std::string &FragmentRelativePath);
     DShaderProgram *GetShader(const std::string &Id) const;
 
     DMesh *RegisterMesh(const std::string &Id, DMesh *Mesh);
@@ -36,6 +37,7 @@ public:
 
 private:
     bool ResolveAssetPath(const std::string &RelativePath, std::string &OutFullPath) const;
+    bool LoadTextFile(const std::string &FullPath, std::string &OutContents) const;
 
 public:
     bool GetAssetFullPath(const std::string &RelativePath, std::string &OutFullPath) const;

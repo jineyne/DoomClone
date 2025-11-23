@@ -15,39 +15,6 @@
 #include "window/Window.h"
 #include "window/Input.h"
 
-namespace
-{
-    const char *GetBasicVertexShaderSource()
-    {
-        return
-            "#version 330 core\n"
-            "layout(location = 0) in vec3 aPosition;\n"
-            "layout(location = 1) in vec3 aNormal;\n"
-            "layout(location = 2) in vec2 aTexCoord;\n"
-            "uniform mat4 u_MVP;\n"
-            "out vec2 vTexCoord;\n"
-            "void main()\n"
-            "{\n"
-            "    vTexCoord = aTexCoord;\n"
-            "    gl_Position = u_MVP * vec4(aPosition, 1.0);\n"
-            "}\n";
-    }
-
-    const char *GetBasicFragmentShaderSource()
-    {
-        return
-            "#version 330 core\n"
-            "in vec2 vTexCoord;\n"
-            "out vec4 FragColor;\n"
-            "uniform sampler2D u_Texture;\n"
-            "void main()\n"
-            "{\n"
-            "    FragColor = texture(u_Texture, vTexCoord);\n"
-            "}\n";
-    }
-
-}
-
 DApplication::DApplication()
     : bIsRunning(false)
     , Time(0)

@@ -155,6 +155,42 @@ DMesh *DResourceManager::GetMesh(const std::string &Id) const
     return It->second;
 }
 
+DShaderProgram *DResourceManager::CreateShaderFromFiles(const std::string &Id, const std::string &VertexRelativePath, const std::string &FragmentRelativePath)
+{
+    std::map<std::string, DShaderProgram *>::iterator Existing = Shaders.find(Id);
+    if (Existing != Shaders.end())
+    {
+        return Existing->second;
+    }
+
+    std::string VertexFullPath;
+    std::string FragmentFullPath;
+    if (!ResolveAssetPath(VertexRelativePath, VertexFullPath) || !ResolveAssetPath(FragmentRelativePath, FragmentFullPath))
+    {
+        DLog::Info("ResourceManager: Shader asset not found.");
+        return 0;
+    }
+
+    std::string VertexSource;
+    std::string FragmentSource;
+    if (!LoadTextFile(VertexFullPath, VertexSource) || !LoadTextFile(FragmentFullPath, FragmentSource))
+    {
+        DLog::Info("ResourceManager: Failed to load shader source file.");
+        return 0;
+    }
+
+    DShaderProgram *NewShader = new DShaderProgram();
+    if (!NewShader->InitializeFromSource(VertexSource.c_str(), FragmentSource.c_str()))
+    {
+        delete NewShader;
+        DLog::Info("ResourceManager: Failed to create shader from files.");
+        return 0;
+    }
+
+    Shaders[Id] = NewShader;
+    return NewShader;
+}
+
 bool DResourceManager::ResolveAssetPath(const std::string &RelativePath, std::string &OutFullPath) const
 {
     OutFullPath.clear();
@@ -186,6 +222,30 @@ bool DResourceManager::ResolveAssetPath(const std::string &RelativePath, std::st
 bool DResourceManager::GetAssetFullPath(const std::string &RelativePath, std::string &OutFullPath) const
 {
     return ResolveAssetPath(RelativePath, OutFullPath);
+}
+
+bool DResourceManager::LoadTextFile(const std::string &FullPath, std::string &OutContents) const
+{
+    OutContents.clear();
+
+    std::ifstream File(FullPath.c_str(), std::ios::in | std::ios::binary);
+    if (!File)
+    {
+        return false;
+    }
+
+    File.seekg(0, std::ios::end);
+    std::ifstream::pos_type Size = File.tellg();
+    if (Size <= 0)
+    {
+        return false;
+    }
+
+    OutContents.resize(static_cast<size_t>(Size));
+    File.seekg(0, std::ios::beg);
+    File.read(&OutContents[0], Size);
+
+    return File.good();
 }
 
 void DResourceManager::ScanAssets()
