@@ -87,6 +87,7 @@ public:
     void ToggleDoorByTag(int Tag);
     FDoorState *FindNearestDoor(const FVector3 &Position, float MaxDistance);
     AKeyActor *FindNearestKey(const FVector3 &Position, float MaxDistance);
+    void RemoveKey(AKeyActor *InKey);
 
 public:
     virtual bool IsDoorClosed(int LinedefIndex) const override;

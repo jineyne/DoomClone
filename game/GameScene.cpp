@@ -71,6 +71,23 @@ void DGameScene::AddKey(AKeyActor *InKey)
     Keys.push_back(InKey);
 }
 
+void DGameScene::RemoveKey(AKeyActor *InKey)
+{
+    if (InKey == 0)
+    {
+        return;
+    }
+
+    for (size_t Index = 0; Index < Keys.size(); ++Index)
+    {
+        if (Keys[Index] == InKey)
+        {
+            Keys.erase(Keys.begin() + static_cast<long>(Index));
+            break;
+        }
+    }
+}
+
 void DGameScene::ApplyHitscanDamage(const FVector3 &Origin, const FVector3 &Direction, float MaxDistance, float DamageAmount)
 {
     if (MaxDistance <= 0.0f || DamageAmount <= 0.0f)
@@ -237,7 +254,7 @@ AKeyActor *DGameScene::FindNearestKey(const FVector3 &Position, float MaxDistanc
     for (size_t Index = 0; Index < Keys.size(); ++Index)
     {
         AKeyActor *Key = Keys[Index];
-        if (Key == 0 || Key->IsCollected())
+        if (Key == 0)
         {
             continue;
         }

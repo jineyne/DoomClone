@@ -2,17 +2,19 @@
 
 #include <cmath>
 
+#include "GameScene.h"
 #include "actors/Player.h"
 #include "graphics/Mesh.h"
 #include "graphics/Renderer.h"
 #include "graphics/ShaderProgram.h"
 #include "graphics/Texture.h"
 
-AKeyActor::AKeyActor(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader, const std::string &InKeyId)
+AKeyActor::AKeyActor(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader, DGameScene *InGameScene, const std::string &InKeyId)
     : AActor()
     , Mesh(InMesh)
     , Texture(InTexture)
     , Shader(InShader)
+    , GameScene(InGameScene)
     , KeyId(InKeyId)
     , bCollected(false)
 {
@@ -64,9 +66,12 @@ void AKeyActor::Collect(APlayer *Player)
 
     Player->AddKey(KeyId);
     bCollected = true;
-}
 
-bool AKeyActor::IsCollected() const
-{
-    return bCollected;
+    if (GameScene != 0)
+    {
+        GameScene->RemoveKey(this);
+        GameScene->RemoveActor(this);
+    }
+
+    delete this;
 }

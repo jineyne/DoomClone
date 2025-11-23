@@ -9,6 +9,7 @@ class DTexture;
 class DShaderProgram;
 class DRenderer;
 class APlayer;
+class DGameScene;
 
 class AKeyActor : public AActor
 {
@@ -16,11 +17,12 @@ private:
     DMesh *Mesh;
     DTexture *Texture;
     DShaderProgram *Shader;
+    DGameScene *GameScene;
     std::string KeyId;
     bool bCollected;
 
 public:
-    AKeyActor(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader, const std::string &InKeyId);
+    AKeyActor(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader, DGameScene *InGameScene, const std::string &InKeyId);
     virtual ~AKeyActor();
 
 public:
@@ -29,5 +31,4 @@ public:
 
 public:
     void Collect(APlayer *Player);
-    bool IsCollected() const;
 };

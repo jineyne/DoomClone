@@ -324,7 +324,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
 
             if (KeyMesh != 0 && KeyTexture != 0)
             {
-                AKeyActor *KeyActor = new AKeyActor(KeyMesh, KeyTexture, Shader, KeyId);
+                AKeyActor *KeyActor = new AKeyActor(KeyMesh, KeyTexture, Shader, Scene, KeyId);
                 FTransform KeyTransform;
                 KeyTransform.Position = FVector3(Thing.X, Thing.Height, Thing.Y);
                 KeyTransform.Scale = FVector3(0.5f, 0.5f, 0.5f);
