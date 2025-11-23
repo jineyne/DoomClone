@@ -1,6 +1,7 @@
 # Build directories
 build/
 out/
+bin/
 
 # CMake generated files
 CMakeFiles/
@@ -26,4 +27,3 @@ CTestTestfile.cmake
 Thumbs.db
 desktop.ini
 .DS_Store
-
