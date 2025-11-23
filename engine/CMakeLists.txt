@@ -23,6 +23,7 @@ add_library(DoomCloneEngine STATIC
     scene/Scene.cpp
     scene/SceneManager.cpp
     scene/CubeActor.cpp
+    scene/Player.cpp
     "graphics/stb_image.h")
 
 target_include_directories(DoomCloneEngine

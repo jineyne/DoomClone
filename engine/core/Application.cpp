@@ -12,6 +12,7 @@
 #include "graphics/Renderer.h"
 #include "resource/ResourceManager.h"
 #include "scene/CubeActor.h"
+#include "scene/Player.h"
 #include "scene/Scene.h"
 #include "scene/SceneManager.h"
 #include "math/Matrix.h"
@@ -157,6 +158,12 @@ bool DApplication::Initialize()
         return false;
     }
 
+    Time = new DTime();
+    Time->Initialize();
+
+    Input = new DInput();
+    Input->Initialize(Window);
+
     GraphicsContext = new DGLContext();
     if (!GraphicsContext->Initialize(Window))
     {
@@ -212,13 +219,11 @@ bool DApplication::Initialize()
 
     ACubeActor *CubeActor = new ACubeActor(Mesh, Texture, Shader);
     Scene->AddActor(CubeActor);
+
+    APlayer *Player = new APlayer(Input, Camera);
+    Scene->AddActor(Player);
+
     SceneManager->SetCurrentScene(Scene);
-
-    Time = new DTime();
-    Time->Initialize();
-
-    Input = new DInput();
-    Input->Initialize(Window);
 
     bIsRunning = true;
 
