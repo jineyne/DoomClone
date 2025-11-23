@@ -9,6 +9,7 @@ class DRenderer;
 class DSceneManager;
 class DResourceManager;
 class DScene;
+class DImGuiLayer;
 
 typedef DScene *(*FSceneCreateCallback)(DRenderer *Renderer, DResourceManager *Resources, DCamera *Camera, DInput *Input);
 
@@ -25,6 +26,7 @@ private:
     DSceneManager *SceneManager;
     DResourceManager *ResourceManager;
     FSceneCreateCallback SceneCreateCallback;
+    DImGuiLayer *ImGuiLayer;
 
 public:
     DApplication();

@@ -91,4 +91,5 @@ public:
 
 public:
     virtual bool IsDoorClosed(int LinedefIndex) const override;
+    virtual void OnGui() override;
 };

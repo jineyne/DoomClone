@@ -4,6 +4,7 @@
 
 #include "core/Log.h"
 #include "core/Time.h"
+#include "core/ImGuiLayer.h"
 #include "graphics/Camera.h"
 #include "graphics/GLContext.h"
 #include "graphics/Renderer.h"
@@ -26,6 +27,7 @@ DApplication::DApplication()
     , SceneManager(0)
     , ResourceManager(0)
     , SceneCreateCallback(0)
+    , ImGuiLayer(0)
 {
 }
 
@@ -95,6 +97,9 @@ bool DApplication::Initialize()
     Camera->SetPerspective(45.0f, Aspect, 0.1f, 100.0f);
 
     SceneManager = new DSceneManager();
+
+    ImGuiLayer = new DImGuiLayer();
+    ImGuiLayer->Initialize(Window, GraphicsContext);
 
     if (SceneCreateCallback != 0)
     {
@@ -172,6 +177,13 @@ void DApplication::Shutdown()
         Window = 0;
     }
 
+    if (ImGuiLayer != 0)
+    {
+        ImGuiLayer->Shutdown();
+        delete ImGuiLayer;
+        ImGuiLayer = 0;
+    }
+
     bIsRunning = false;
 }
 
@@ -184,12 +196,22 @@ void DApplication::MainLoop()
         ProcessInput();
         Window->PollEvents();
 
+        if (ImGuiLayer != 0)
+        {
+            ImGuiLayer->BeginFrame();
+        }
+
         if (GraphicsContext != 0)
         {
             GraphicsContext->BeginFrame();
         }
 
         RenderScene();
+
+        if (ImGuiLayer != 0)
+        {
+            ImGuiLayer->EndFrame();
+        }
 
         if (GraphicsContext != 0)
         {
@@ -240,4 +262,6 @@ void DApplication::RenderScene()
     Scene->UpdateActors(DeltaTime);
     Scene->CollectRenderElements(Renderer);
     Renderer->RenderAll();
+
+    Scene->OnGui();
 }

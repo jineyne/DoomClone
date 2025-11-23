@@ -5,11 +5,14 @@ project(DoomCloneEngine
 
 find_package(glfw3 3.3 REQUIRED)
 find_package(glad CONFIG REQUIRED)
+find_package(imgui CONFIG REQUIRED)
 
 add_library(DoomCloneEngine STATIC
     core/Application.cpp
     core/Log.cpp
     core/Time.cpp
+    core/ImGuiLayer.cpp
+    core/GUIUtility.cpp
     window/Window.cpp
     window/Input.cpp
     graphics/GLContext.cpp
@@ -36,4 +39,5 @@ target_link_libraries(DoomCloneEngine
     PUBLIC
         glfw
         glad::glad
+        imgui::imgui
 )

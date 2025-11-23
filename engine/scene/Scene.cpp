@@ -84,3 +84,7 @@ void DScene::CollectRenderElements(DRenderer *Renderer)
         }
     }
 }
+
+void DScene::OnGui()
+{
+}

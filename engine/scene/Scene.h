@@ -21,4 +21,7 @@ public:
 public:
     void UpdateActors(double DeltaTime);
     void CollectRenderElements(DRenderer *Renderer);
+
+public:
+    virtual void OnGui();
 };

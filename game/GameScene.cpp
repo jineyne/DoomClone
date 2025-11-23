@@ -2,6 +2,7 @@
 
 #include "actors/Enemy.h"
 #include "actors/KeyActor.h"
+#include "core/GUIUtility.h"
 #include "level/LevelGeometry.h"
 #include "actors/Player.h"
 
@@ -300,4 +301,24 @@ bool DGameScene::IsDoorClosed(int LinedefIndex) const
     }
 
     return false;
+}
+
+void DGameScene::OnGui()
+{
+    const APlayer *GamePlayer = GetPlayer();
+
+    DGUIUtility::BeginHudWindow("HUD", 10.0f, 10.0f);
+
+    if (GamePlayer != 0)
+    {
+        const FTransform &PlayerTransform = GamePlayer->GetTransform();
+        const FVector3 &Pos = PlayerTransform.Position;
+        DGUIUtility::Text("Player: (%.2f, %.2f, %.2f)", Pos.X, Pos.Y, Pos.Z);
+    }
+    else
+    {
+        DGUIUtility::Text("Player: <none>");
+    }
+
+    DGUIUtility::EndHudWindow();
 }
