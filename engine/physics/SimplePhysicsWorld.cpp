@@ -39,12 +39,12 @@ void DSimplePhysicsWorld::ComputeCharacterMovement(const FCharacterMoveInput &In
 bool DSimplePhysicsWorld::Raycast(const FVector3 &Origin,
                                   const FVector3 &Direction,
                                   float MaxDistance,
-                                  FVector3 &OutHitPosition) const
+                                  FRaycastHit &OutHit) const
 {
     return DRaycast::RaycastLevel(CollisionWorld.GetGeometry(),
                                   CollisionWorld.GetDoorQuery(),
                                   Origin,
                                   Direction,
                                   MaxDistance,
-                                  OutHitPosition);
+                                  OutHit);
 }

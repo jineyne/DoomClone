@@ -29,5 +29,5 @@ public:
     virtual bool Raycast(const FVector3 &Origin,
                          const FVector3 &Direction,
                          float MaxDistance,
-                         FVector3 &OutHitPosition) const override;
+                         FRaycastHit &OutHit) const override;
 };

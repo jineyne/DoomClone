@@ -5,6 +5,8 @@
 class DLevelGeometry;
 class IDoorQuery;
 
+class FRaycastHit;
+
 class DRaycast
 {
 public:
@@ -13,6 +15,5 @@ public:
                              const FVector3 &Origin,
                              const FVector3 &Direction,
                              float MaxDistance,
-                             FVector3 &OutHitPosition);
+                             FRaycastHit &OutHit);
 };
-

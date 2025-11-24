@@ -203,17 +203,12 @@ void DGameScene::ApplyHitscanDamage(const FVector3 &Origin, const FVector3 &Dire
 
     if (PhysicsWorld != 0)
     {
-        FVector3 HitPosition;
-        if (PhysicsWorld->Raycast(Origin, Direction, MaxDistance, HitPosition))
+        FRaycastHit Hit;
+        if (PhysicsWorld->Raycast(Origin, Direction, MaxDistance, Hit) && Hit.bHit)
         {
-            float DX = HitPosition.X - Origin.X;
-            float DY = HitPosition.Y - Origin.Y;
-            float DZ = HitPosition.Z - Origin.Z;
-            float DistSq = DX * DX + DY * DY + DZ * DZ;
-            float Dist = static_cast<float>(std::sqrt(DistSq));
-            if (Dist > 0.0f && Dist < EffectiveMaxDistance)
+            if (Hit.Distance > 0.0f && Hit.Distance < EffectiveMaxDistance)
             {
-                EffectiveMaxDistance = Dist;
+                EffectiveMaxDistance = Hit.Distance;
             }
         }
     }

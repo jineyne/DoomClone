@@ -2,6 +2,26 @@
 
 #include "physics/CharacterMovement.h"
 
+struct FRaycastHit
+{
+public:
+    bool bHit;
+    float Distance;
+    FVector3 Position;
+    FVector3 Normal;
+    int HitEntityId;
+
+public:
+    FRaycastHit()
+        : bHit(false)
+        , Distance(0.0f)
+        , Position()
+        , Normal()
+        , HitEntityId(-1)
+    {
+    }
+};
+
 class DPhysicsWorld
 {
 public:
@@ -27,6 +47,5 @@ public:
     virtual bool Raycast(const FVector3 &Origin,
                          const FVector3 &Direction,
                          float MaxDistance,
-                         FVector3 &OutHitPosition) const = 0;
+                         FRaycastHit &OutHit) const = 0;
 };
-

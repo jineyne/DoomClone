@@ -1,8 +1,9 @@
-﻿#include "physics/Raycast.h"
+#include "physics/Raycast.h"
 
 #include <cmath>
 
-#include "LevelCollision.h"
+#include "physics/PhysicsWorld.h"
+#include "physics/LevelCollision.h"
 #include "level/LevelGeometry.h"
 
 bool DRaycast::RaycastLevel(const DLevelGeometry *Geometry,
@@ -10,10 +11,11 @@ bool DRaycast::RaycastLevel(const DLevelGeometry *Geometry,
                             const FVector3 &Origin,
                             const FVector3 &Direction,
                             float MaxDistance,
-                            FVector3 &OutHitPosition)
+                            FRaycastHit &OutHit)
 {
     if (Geometry == 0)
     {
+        OutHit = FRaycastHit();
         return false;
     }
 
@@ -23,6 +25,7 @@ bool DRaycast::RaycastLevel(const DLevelGeometry *Geometry,
 
     if (Vertices.empty() || Linedefs.empty())
     {
+        OutHit = FRaycastHit();
         return false;
     }
 
@@ -129,13 +132,23 @@ bool DRaycast::RaycastLevel(const DLevelGeometry *Geometry,
 
     if (!bHit)
     {
+        OutHit = FRaycastHit();
         return false;
     }
 
-    OutHitPosition.X = Origin.X + Direction.X * BestT;
-    OutHitPosition.Y = Origin.Y + Direction.Y * BestT;
-    OutHitPosition.Z = Origin.Z + Direction.Z * BestT;
+    OutHit = FRaycastHit();
+    OutHit.bHit = true;
+    OutHit.Position.X = Origin.X + Direction.X * BestT;
+    OutHit.Position.Y = Origin.Y + Direction.Y * BestT;
+    OutHit.Position.Z = Origin.Z + Direction.Z * BestT;
+
+    float DX = OutHit.Position.X - Origin.X;
+    float DY = OutHit.Position.Y - Origin.Y;
+    float DZ = OutHit.Position.Z - Origin.Z;
+    OutHit.Distance = static_cast<float>(std::sqrt(DX * DX + DY * DY + DZ * DZ));
+
+    OutHit.Normal = FVector3();
+    OutHit.HitEntityId = -1;
 
     return true;
 }
-
