@@ -239,3 +239,117 @@ bool DLevelCollision::GetFloorHeightAtPosition(const FVector3 &Position, float &
     OutFloorHeight = BestFloor;
     return true;
 }
+
+bool DLevelCollision::HasLineOfSight(const FVector3 &From, const FVector3 &To) const
+{
+    if (Geometry == 0)
+    {
+        return true;
+    }
+
+    const std::vector<FMapVertex> &Vertices = Geometry->GetVertices();
+    const std::vector<FLevelLinedef> &Linedefs = Geometry->GetLinedefs();
+    const std::vector<FLevelSector> &Sectors = Geometry->GetSectors();
+
+    if (Linedefs.empty() || Vertices.empty())
+    {
+        return true;
+    }
+
+    float Ax = From.X;
+    float Az = From.Z;
+    float Bx = To.X;
+    float Bz = To.Z;
+
+    for (size_t Index = 0; Index < Linedefs.size(); ++Index)
+    {
+        const FLevelLinedef &LineDef = Linedefs[Index];
+
+        if (LineDef.FrontSector < 0)
+        {
+            continue;
+        }
+
+        bool bIsBlocking = false;
+
+        if (DoorQuery != 0 && DoorQuery->IsDoorClosed(static_cast<int>(Index)))
+        {
+            bIsBlocking = true;
+        }
+
+        if (!bIsBlocking && LineDef.BackSector < 0)
+        {
+            bIsBlocking = true;
+        }
+        else if (!bIsBlocking &&
+                 !Sectors.empty() &&
+                 LineDef.FrontSector < static_cast<int>(Sectors.size()) &&
+                 LineDef.BackSector < static_cast<int>(Sectors.size()))
+        {
+            const FLevelSector &FrontSector = Sectors[static_cast<size_t>(LineDef.FrontSector)];
+            const FLevelSector &BackSector = Sectors[static_cast<size_t>(LineDef.BackSector)];
+
+            float FrontFloor = FrontSector.FloorHeight;
+            float BackFloor = BackSector.FloorHeight;
+
+            float FloorDiff = FrontFloor - BackFloor;
+            if (FloorDiff < 0.0f)
+            {
+                FloorDiff = -FloorDiff;
+            }
+
+            if (FloorDiff > MAX_STEP_HEIGHT)
+            {
+                bIsBlocking = true;
+            }
+        }
+
+        if (!bIsBlocking)
+        {
+            continue;
+        }
+
+        if (LineDef.Vertex1 < 0 || LineDef.Vertex1 >= static_cast<int>(Vertices.size()) ||
+            LineDef.Vertex2 < 0 || LineDef.Vertex2 >= static_cast<int>(Vertices.size()))
+        {
+            continue;
+        }
+
+        const FMapVertex &V1 = Vertices[static_cast<size_t>(LineDef.Vertex1)];
+        const FMapVertex &V2 = Vertices[static_cast<size_t>(LineDef.Vertex2)];
+
+        float Cx = V1.X;
+        float Cz = V1.Y;
+        float Dx = V2.X;
+        float Dz = V2.Y;
+
+        float Rdx = Bx - Ax;
+        float Rdz = Bz - Az;
+        float Sdx = Dx - Cx;
+        float Sdz = Dz - Cz;
+
+        float Denom = Rdx * Sdz - Rdz * Sdx;
+        if (std::fabs(Denom) <= 0.000001f)
+        {
+            continue;
+        }
+
+        float InvDenom = 1.0f / Denom;
+
+        float CXAX = Cx - Ax;
+        float CZAZ = Cz - Az;
+
+        float t = (CXAX * Sdz - CZAZ * Sdx) * InvDenom;
+        float u = (CXAX * Rdz - CZAZ * Rdx) * InvDenom;
+
+        if (t >= 0.0f && t <= 1.0f && u >= 0.0f && u <= 1.0f)
+        {
+            if (t < 0.99f)
+            {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}

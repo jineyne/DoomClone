@@ -20,6 +20,7 @@ private:
     float DetectionRadius;
     float StopDistance;
     float Health;
+    float MaxHealth;
     bool bIsAlive;
 
 public:
@@ -33,4 +34,6 @@ public:
 public:
     void ApplyDamage(float Amount);
     bool IsAlive() const;
+    float GetHealth() const;
+    float GetMaxHealth() const;
 };

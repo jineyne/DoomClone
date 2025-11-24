@@ -178,6 +178,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
     (void)RegisteredQuadMesh;
 
     DGameScene *Scene = new DGameScene();
+    Scene->SetCamera(Camera);
 
     DLevelGeometry *Geometry = new DLevelGeometry();
     std::string DoomLevelPath;

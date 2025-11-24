@@ -66,3 +66,23 @@ void DGUIUtility::SetWindowFontScale(float Scale)
 {
     ImGui::SetWindowFontScale(Scale);
 }
+
+void DGUIUtility::ProgressBar(float Fraction, float Width, float Height)
+{
+    if (Width <= 0.0f || Height <= 0.0f)
+    {
+        return;
+    }
+
+    if (Fraction < 0.0f)
+    {
+        Fraction = 0.0f;
+    }
+    if (Fraction > 1.0f)
+    {
+        Fraction = 1.0f;
+    }
+
+    ImVec2 Size(Width, Height);
+    ImGui::ProgressBar(Fraction, Size, "");
+}

@@ -21,6 +21,7 @@ AEnemy::AEnemy(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader, DGa
     , DetectionRadius(6.0f)
     , StopDistance(1.0f)
     , Health(50.0f)
+    , MaxHealth(50.0f)
     , bIsAlive(true)
 {
 }
@@ -128,5 +129,15 @@ void AEnemy::ApplyDamage(float Amount)
 bool AEnemy::IsAlive() const
 {
     return bIsAlive;
+}
+
+float AEnemy::GetHealth() const
+{
+    return Health;
+}
+
+float AEnemy::GetMaxHealth() const
+{
+    return MaxHealth;
 }
 

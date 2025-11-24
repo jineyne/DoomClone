@@ -5,11 +5,83 @@
 #include "core/GUIUtility.h"
 #include "level/LevelGeometry.h"
 #include "actors/Player.h"
+#include "graphics/Camera.h"
+#include "math/Matrix.h"
+
+namespace
+{
+    bool ProjectWorldToScreen(const FVector3 &WorldPosition,
+                              const DCamera *Camera,
+                              float ScreenWidth,
+                              float ScreenHeight,
+                              float &OutX,
+                              float &OutY)
+    {
+        if (Camera == 0 || ScreenWidth <= 0.0f || ScreenHeight <= 0.0f)
+        {
+            return false;
+        }
+
+        const FMatrix4 &View = Camera->GetViewMatrix();
+        const FMatrix4 &Projection = Camera->GetProjectionMatrix();
+
+        FMatrix4 ViewProjection = Projection * View;
+
+        float X = WorldPosition.X;
+        float Y = WorldPosition.Y;
+        float Z = WorldPosition.Z;
+        float W = 1.0f;
+
+        float ClipX = ViewProjection.M[0 * 4 + 0] * X + ViewProjection.M[1 * 4 + 0] * Y +
+                      ViewProjection.M[2 * 4 + 0] * Z + ViewProjection.M[3 * 4 + 0] * W;
+        float ClipY = ViewProjection.M[0 * 4 + 1] * X + ViewProjection.M[1 * 4 + 1] * Y +
+                      ViewProjection.M[2 * 4 + 1] * Z + ViewProjection.M[3 * 4 + 1] * W;
+        float ClipZ = ViewProjection.M[0 * 4 + 2] * X + ViewProjection.M[1 * 4 + 2] * Y +
+                      ViewProjection.M[2 * 4 + 2] * Z + ViewProjection.M[3 * 4 + 2] * W;
+        float ClipW = ViewProjection.M[0 * 4 + 3] * X + ViewProjection.M[1 * 4 + 3] * Y +
+                      ViewProjection.M[2 * 4 + 3] * Z + ViewProjection.M[3 * 4 + 3] * W;
+
+        if (ClipW == 0.0f)
+        {
+            return false;
+        }
+
+        if (ClipW < 0.0f)
+        {
+            return false;
+        }
+
+        float InvW = 1.0f / ClipW;
+        float NdcX = ClipX * InvW;
+        float NdcY = ClipY * InvW;
+        float NdcZ = ClipZ * InvW;
+
+        if (NdcZ < 0.0f || NdcZ > 1.0f)
+        {
+            return false;
+        }
+
+        if (NdcX < -1.0f || NdcX > 1.0f ||
+            NdcY < -1.0f || NdcY > 1.0f)
+        {
+            return false;
+        }
+
+        float ScreenX = (NdcX * 0.5f + 0.5f) * ScreenWidth;
+        float ScreenY = (1.0f - (NdcY * 0.5f + 0.5f)) * ScreenHeight;
+
+        OutX = ScreenX;
+        OutY = ScreenY;
+
+        return true;
+    }
+}
 
 DGameScene::DGameScene()
     : DScene()
     , Geometry(0)
     , LevelCollision(0)
+    , Camera(0)
     , Player(0)
     , Enemies()
     , Doors()
@@ -38,6 +110,11 @@ void DGameScene::SetLevel(DLevelGeometry *InGeometry, DLevelCollision *InLevelCo
 {
     Geometry = InGeometry;
     LevelCollision = InLevelCollision;
+}
+
+void DGameScene::SetCamera(DCamera *InCamera)
+{
+    Camera = InCamera;
 }
 
 const DLevelGeometry *DGameScene::GetLevelMap() const
@@ -161,6 +238,12 @@ void DGameScene::ApplyHitscanDamage(const FVector3 &Origin, const FVector3 &Dire
     if (ClosestEnemy != 0)
     {
         ClosestEnemy->ApplyDamage(DamageAmount);
+
+        double CurrentTime = DGUIUtility::GetTime();
+        if (HudMessageExpireTime <= CurrentTime)
+        {
+            ShowHudMessage("Hit!", 0.4);
+        }
     }
 }
 
@@ -326,7 +409,97 @@ bool DGameScene::IsDoorClosed(int LinedefIndex) const
 
 void DGameScene::OnGui()
 {
+    const APlayer *GamePlayer = GetPlayer();
+
+    DGUIUtility::BeginHudWindow("HUD", 10.0f, 10.0f);
+
+    if (GamePlayer != 0)
+    {
+        const FTransform &PlayerTransform = GamePlayer->GetTransform();
+        const FVector3 &Pos = PlayerTransform.Position;
+        DGUIUtility::Text("Player: (%.2f, %.2f, %.2f)", Pos.X, Pos.Y, Pos.Z);
+        DGUIUtility::Text("Health: %.0f / %.0f", GamePlayer->GetHealth(), GamePlayer->GetMaxHealth());
+        DGUIUtility::Text("Ammo: %d / %d", GamePlayer->GetAmmo(), GamePlayer->GetMaxAmmo());
+    }
+    else
+    {
+        DGUIUtility::Text("Player: <none>");
+    }
+
     double CurrentTime = DGUIUtility::GetTime();
+
+    float ScreenWidth = 0.0f;
+    float ScreenHeight = 0.0f;
+    DGUIUtility::GetDisplaySize(ScreenWidth, ScreenHeight);
+
+    if (Camera != 0 && ScreenWidth > 0.0f && ScreenHeight > 0.0f)
+    {
+        for (size_t Index = 0; Index < Enemies.size(); ++Index)
+        {
+            AEnemy *Enemy = Enemies[Index];
+            if (Enemy == 0 || !Enemy->IsAlive())
+            {
+                continue;
+            }
+
+            const FTransform &EnemyTransform = Enemy->GetTransform();
+            FVector3 HeadPosition = EnemyTransform.Position;
+            HeadPosition.Y += 1.2f;
+
+            if (LevelCollision != 0 && GamePlayer != 0)
+            {
+                const FTransform &PlayerTransform = GamePlayer->GetTransform();
+                const FVector3 &PlayerPosition = PlayerTransform.Position;
+
+                if (!LevelCollision->HasLineOfSight(PlayerPosition, HeadPosition))
+                {
+                    continue;
+                }
+            }
+
+            float ScreenX = 0.0f;
+            float ScreenY = 0.0f;
+            if (!ProjectWorldToScreen(HeadPosition, Camera, ScreenWidth, ScreenHeight, ScreenX, ScreenY))
+            {
+                continue;
+            }
+
+            float Health = Enemy->GetHealth();
+            float MaxHealth = Enemy->GetMaxHealth();
+
+            if (MaxHealth <= 0.0f)
+            {
+                continue;
+            }
+
+            float Fraction = Health / MaxHealth;
+            if (Fraction < 0.0f)
+            {
+                Fraction = 0.0f;
+            }
+            if (Fraction > 1.0f)
+            {
+                Fraction = 1.0f;
+            }
+
+            const float BAR_WIDTH = 60.0f;
+            const float BAR_HEIGHT = 6.0f;
+
+            float WindowX = ScreenX - BAR_WIDTH * 0.5f;
+            float WindowY = ScreenY - 20.0f;
+
+            char WindowName[32];
+            std::snprintf(WindowName, sizeof(WindowName), "EnemyHP_%d", static_cast<int>(Index));
+            WindowName[sizeof(WindowName) - 1] = '\0';
+
+            DGUIUtility::BeginHudWindow(WindowName, WindowX, WindowY);
+            DGUIUtility::ProgressBar(Fraction, BAR_WIDTH, BAR_HEIGHT);
+            DGUIUtility::EndHudWindow();
+        }
+    }
+
+    DGUIUtility::EndHudWindow();
+
     bool bHasMessage = !HudMessage.empty() && (HudMessageExpireTime <= 0.0 || CurrentTime < HudMessageExpireTime);
 
     if (bHasMessage)

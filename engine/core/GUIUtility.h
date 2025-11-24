@@ -15,4 +15,5 @@ public:
     static void GetDisplaySize(float &OutWidth, float &OutHeight);
     static void CalculateTextSize(const char *Text, float &OutWidth, float &OutHeight);
     static void SetWindowFontScale(float Scale);
+    static void ProgressBar(float Fraction, float Width, float Height);
 };

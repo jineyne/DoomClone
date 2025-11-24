@@ -12,6 +12,7 @@ class APlayer;
 class AEnemy;
 class ADoorActor;
 class AKeyActor;
+class DCamera;
 struct FVector3;
 struct FLevelLinedef;
 enum EDoorType;
@@ -59,6 +60,7 @@ class DGameScene : public DScene, public IDoorQuery
 private:
     DLevelGeometry *Geometry;
     DLevelCollision *LevelCollision;
+    DCamera *Camera;
     APlayer *Player;
     std::vector<AEnemy *> Enemies;
     std::vector<FDoorState> Doors;
@@ -72,6 +74,7 @@ public:
 
 public:
     void SetLevel(DLevelGeometry *InGeometry, DLevelCollision *InLevelCollision);
+    void SetCamera(DCamera *InCamera);
     void SetPlayer(APlayer *InPlayer);
     void AddEnemy(AEnemy *InEnemy);
     void AddKey(AKeyActor *InKey);

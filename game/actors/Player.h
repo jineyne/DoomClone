@@ -30,6 +30,10 @@ private:
     bool bWasFirePressed;
     bool bWasInteractPressed;
     std::vector<std::string> Keys;
+    float Health;
+    float MaxHealth;
+    int Ammo;
+    int MaxAmmo;
 
 public:
     APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCollision, DGameScene *InGameScene);
@@ -41,4 +45,10 @@ public:
 public:
     void AddKey(const std::string &KeyId);
     bool HasKey(const std::string &KeyId) const;
+
+public:
+    float GetHealth() const;
+    float GetMaxHealth() const;
+    int GetAmmo() const;
+    int GetMaxAmmo() const;
 };

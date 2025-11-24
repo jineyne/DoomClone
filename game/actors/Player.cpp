@@ -26,6 +26,10 @@ APlayer::APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCo
     , WalkTime(0.0f)
     , bWasFirePressed(false)
     , bWasInteractPressed(false)
+    , Health(100.0f)
+    , MaxHealth(100.0f)
+    , Ammo(30)
+    , MaxAmmo(30)
 {
 }
 
@@ -205,22 +209,31 @@ void APlayer::Update(double DeltaTime)
 
         if (bFireJustPressed && GameScene != 0)
         {
-            FVector3 Origin = CameraPosition;
-            FVector3 Direction = Forward;
-
-            float LengthSq = Direction.X * Direction.X + Direction.Y * Direction.Y + Direction.Z * Direction.Z;
-            if (LengthSq > 0.0001f)
+            if (Ammo <= 0)
             {
-                float InvLen = 1.0f / static_cast<float>(std::sqrt(LengthSq));
-                Direction.X *= InvLen;
-                Direction.Y *= InvLen;
-                Direction.Z *= InvLen;
+                GameScene->ShowHudMessage("Out of ammo", 1.0);
             }
+            else
+            {
+                Ammo -= 1;
 
-            const float MaxDistance = 20.0f;
-            const float Damage = 25.0f;
+                FVector3 Origin = CameraPosition;
+                FVector3 Direction = Forward;
 
-            GameScene->ApplyHitscanDamage(Origin, Direction, MaxDistance, Damage);
+                float LengthSq = Direction.X * Direction.X + Direction.Y * Direction.Y + Direction.Z * Direction.Z;
+                if (LengthSq > 0.0001f)
+                {
+                    float InvLen = 1.0f / static_cast<float>(std::sqrt(LengthSq));
+                    Direction.X *= InvLen;
+                    Direction.Y *= InvLen;
+                    Direction.Z *= InvLen;
+                }
+
+                const float MaxDistance = 20.0f;
+                const float Damage = 25.0f;
+
+                GameScene->ApplyHitscanDamage(Origin, Direction, MaxDistance, Damage);
+            }
         }
 
         bool bIsInteractPressed = Input->IsKeyPressed(GLFW_KEY_E);
@@ -296,4 +309,24 @@ bool APlayer::HasKey(const std::string &KeyId) const
     }
 
     return false;
+}
+
+float APlayer::GetHealth() const
+{
+    return Health;
+}
+
+float APlayer::GetMaxHealth() const
+{
+    return MaxHealth;
+}
+
+int APlayer::GetAmmo() const
+{
+    return Ammo;
+}
+
+int APlayer::GetMaxAmmo() const
+{
+    return MaxAmmo;
 }
