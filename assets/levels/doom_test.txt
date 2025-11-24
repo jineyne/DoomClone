@@ -72,7 +72,7 @@ sector 5 floor 0 ceil 2 floor_tex FLOOR_3A.PNG ceil_tex TILE_2C.PNG wall_tex TEC
 sector 6 floor 0 ceil 2 floor_tex FLOOR_4A.PNG ceil_tex TILE_1A.PNG wall_tex STEEL_1A.PNG
 sector 7 floor 0 ceil 2 floor_tex FLOOR_3A.PNG ceil_tex TILE_2C.PNG wall_tex TECH_4E.PNG
 sector 8 floor 0.5 ceil 3 floor_tex FLOOR_4A.PNG ceil_tex TILE_2C.PNG wall_tex STEEL_1A.PNG
-sector 9 floor 1.5 ceil 3.5 floor_tex FLOOR_1A.PNG ceil_tex TILE_1A.PNG wall_tex BRICK_1A.PNG
+sector 9 floor 1 ceil 4 floor_tex FLOOR_1A.PNG ceil_tex TILE_1A.PNG wall_tex BRICK_1A.PNG
 
 linedefs 50
 ; Room A (sector 0) outer walls (with doors cut out)

@@ -34,6 +34,7 @@ private:
     float MaxHealth;
     int Ammo;
     int MaxAmmo;
+    float SmoothedBobOffset;
 
 public:
     APlayer(DInput *InInput, DCamera *InCamera, const DPhysicsWorld *InPhysicsWorld, DGameScene *InGameScene);

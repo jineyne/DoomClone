@@ -9,6 +9,8 @@
 #include "physics/PhysicsWorld.h"
 #include "window/Input.h"
 
+#define CLAMP(x, min, max) ((x) < (min) ? (min) : ((x) > (max) ? (max) : (x)))
+
 APlayer::APlayer(DInput *InInput, DCamera *InCamera, const DPhysicsWorld *InPhysicsWorld, DGameScene *InGameScene)
     : AActor()
     , Input(InInput)
@@ -30,6 +32,7 @@ APlayer::APlayer(DInput *InInput, DCamera *InCamera, const DPhysicsWorld *InPhys
     , MaxHealth(100.0f)
     , Ammo(30)
     , MaxAmmo(30)
+    , SmoothedBobOffset(0.0f)
 {
 }
 
@@ -119,9 +122,17 @@ void APlayer::Update(double DeltaTime)
     {
         float BobOffset = bHasMoveResult ? MoveResult.BobOffset : 0.0f;
 
+        const float BobSmoothSpeed = 8.0f;
+        SmoothedBobOffset = SmoothedBobOffset + (BobOffset - SmoothedBobOffset) * (Delta * BobSmoothSpeed);
+
+        float SpeedRatio = CurrentMoveSpeed / BaseMoveSpeed;
+        SpeedRatio = CLAMP(SpeedRatio, 0.0f, 1.0f);
+
+        float FinalBob = SmoothedBobOffset * SpeedRatio;
+
         FVector3 CameraPosition(
             Position.X,
-            Position.Y + 0.5f + BobOffset,
+            Position.Y + 0.5f + FinalBob,
             Position.Z);
         Camera->SetPosition(CameraPosition);
 
