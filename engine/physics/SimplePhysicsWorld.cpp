@@ -1,6 +1,7 @@
 ﻿#include "physics/SimplePhysicsWorld.h"
 
 #include "level/LevelGeometry.h"
+#include "physics/Raycast.h"
 
 DSimplePhysicsWorld::DSimplePhysicsWorld(const DLevelGeometry *Geometry, float CapsuleRadius, const IDoorQuery *DoorQuery)
     : CollisionWorld(Geometry, CapsuleRadius, DoorQuery)
@@ -40,11 +41,10 @@ bool DSimplePhysicsWorld::Raycast(const FVector3 &Origin,
                                   float MaxDistance,
                                   FVector3 &OutHitPosition) const
 {
-    (void)Origin;
-    (void)Direction;
-    (void)MaxDistance;
-    (void)OutHitPosition;
-
-    return false;
+    return DRaycast::RaycastLevel(CollisionWorld.GetGeometry(),
+                                  CollisionWorld.GetDoorQuery(),
+                                  Origin,
+                                  Direction,
+                                  MaxDistance,
+                                  OutHitPosition);
 }
-

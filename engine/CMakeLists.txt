@@ -25,6 +25,7 @@ add_library(DoomCloneEngine STATIC
     level/LevelMap.cpp
     physics/LevelCollision.cpp
     physics/CharacterMovement.cpp
+    physics/Raycast.cpp
     physics/PhysicsWorld.h
     physics/SimplePhysicsWorld.cpp
     resource/ResourceManager.cpp

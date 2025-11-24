@@ -31,4 +31,3 @@ public:
                          float MaxDistance,
                          FVector3 &OutHitPosition) const override;
 };
-

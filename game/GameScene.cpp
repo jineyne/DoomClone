@@ -199,7 +199,26 @@ void DGameScene::ApplyHitscanDamage(const FVector3 &Origin, const FVector3 &Dire
         return;
     }
 
-    float ClosestT = MaxDistance;
+    float EffectiveMaxDistance = MaxDistance;
+
+    if (PhysicsWorld != 0)
+    {
+        FVector3 HitPosition;
+        if (PhysicsWorld->Raycast(Origin, Direction, MaxDistance, HitPosition))
+        {
+            float DX = HitPosition.X - Origin.X;
+            float DY = HitPosition.Y - Origin.Y;
+            float DZ = HitPosition.Z - Origin.Z;
+            float DistSq = DX * DX + DY * DY + DZ * DZ;
+            float Dist = static_cast<float>(std::sqrt(DistSq));
+            if (Dist > 0.0f && Dist < EffectiveMaxDistance)
+            {
+                EffectiveMaxDistance = Dist;
+            }
+        }
+    }
+
+    float ClosestT = EffectiveMaxDistance;
     AEnemy *ClosestEnemy = 0;
 
     for (size_t Index = 0; Index < Enemies.size(); ++Index)

@@ -30,5 +30,8 @@ public:
     void ResolveMovement(FVector3 &Position, const FVector3 &DesiredPosition) const;
     bool GetFloorHeightAtPosition(const FVector3 &Position, float &OutFloorHeight) const;
     bool HasLineOfSight(const FVector3 &From, const FVector3 &To) const;
-};
 
+public:
+    const DLevelGeometry *GetGeometry() const { return Geometry; }
+    const IDoorQuery *GetDoorQuery() const { return DoorQuery; }
+};
