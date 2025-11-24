@@ -16,7 +16,7 @@ public:
 
 public:
     virtual void ResolveMovement(FVector3 &Position, const FVector3 &DesiredPosition) const override;
-    virtual bool GetFloorHeightAtPosition(const FVector3 &Position, float &OutFloorHeight) const override;
+    virtual bool SampleGround(const FVector3 &Position, float &OutHeight) const override;
     virtual bool HasLineOfSight(const FVector3 &From, const FVector3 &To) const override;
 
 public:

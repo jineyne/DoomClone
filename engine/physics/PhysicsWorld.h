@@ -34,7 +34,8 @@ public:
 
 public:
     virtual void ResolveMovement(FVector3 &Position, const FVector3 &DesiredPosition) const = 0;
-    virtual bool GetFloorHeightAtPosition(const FVector3 &Position, float &OutFloorHeight) const = 0;
+    // Samples ground height directly below/at the given position.
+    virtual bool SampleGround(const FVector3 &Position, float &OutHeight) const = 0;
     virtual bool HasLineOfSight(const FVector3 &From, const FVector3 &To) const = 0;
 
 public:

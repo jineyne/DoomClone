@@ -18,9 +18,9 @@ void DSimplePhysicsWorld::ResolveMovement(FVector3 &Position, const FVector3 &De
     CollisionWorld.ResolveMovement(Position, DesiredPosition);
 }
 
-bool DSimplePhysicsWorld::GetFloorHeightAtPosition(const FVector3 &Position, float &OutFloorHeight) const
+bool DSimplePhysicsWorld::SampleGround(const FVector3 &Position, float &OutHeight) const
 {
-    return CollisionWorld.GetFloorHeightAtPosition(Position, OutFloorHeight);
+    return CollisionWorld.GetFloorHeightAtPosition(Position, OutHeight);
 }
 
 bool DSimplePhysicsWorld::HasLineOfSight(const FVector3 &From, const FVector3 &To) const
