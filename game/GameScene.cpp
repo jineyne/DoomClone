@@ -80,7 +80,7 @@ namespace
 DGameScene::DGameScene()
     : DScene()
     , Geometry(0)
-    , LevelCollision(0)
+    , PhysicsWorld(0)
     , Camera(0)
     , Player(0)
     , Enemies()
@@ -93,23 +93,28 @@ DGameScene::DGameScene()
 
 DGameScene::~DGameScene()
 {
-    if (LevelCollision != 0)
-    {
-        delete LevelCollision;
-        LevelCollision = 0;
-    }
-
     if (Geometry != 0)
     {
         delete Geometry;
         Geometry = 0;
+    }
+
+    if (PhysicsWorld != 0)
+    {
+        delete PhysicsWorld;
+        PhysicsWorld = 0;
     }
 }
 
 void DGameScene::SetLevel(DLevelGeometry *InGeometry, DLevelCollision *InLevelCollision)
 {
     Geometry = InGeometry;
-    LevelCollision = InLevelCollision;
+    (void)InLevelCollision;
+}
+
+void DGameScene::SetPhysicsWorld(DPhysicsWorld *InPhysicsWorld)
+{
+    PhysicsWorld = InPhysicsWorld;
 }
 
 void DGameScene::SetCamera(DCamera *InCamera)
@@ -122,9 +127,9 @@ const DLevelGeometry *DGameScene::GetLevelMap() const
     return Geometry;
 }
 
-const DLevelCollision *DGameScene::GetLevelCollision() const
+const DPhysicsWorld *DGameScene::GetPhysicsWorld() const
 {
-    return LevelCollision;
+    return PhysicsWorld;
 }
 
 void DGameScene::SetPlayer(APlayer *InPlayer)
@@ -446,12 +451,12 @@ void DGameScene::OnGui()
             FVector3 HeadPosition = EnemyTransform.Position;
             HeadPosition.Y += 1.2f;
 
-            if (LevelCollision != 0 && GamePlayer != 0)
+            if (PhysicsWorld != 0 && GamePlayer != 0)
             {
                 const FTransform &PlayerTransform = GamePlayer->GetTransform();
                 const FVector3 &PlayerPosition = PlayerTransform.Position;
 
-                if (!LevelCollision->HasLineOfSight(PlayerPosition, HeadPosition))
+                if (!PhysicsWorld->HasLineOfSight(PlayerPosition, HeadPosition))
                 {
                     continue;
                 }

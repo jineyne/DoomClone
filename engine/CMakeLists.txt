@@ -23,7 +23,10 @@ add_library(DoomCloneEngine STATIC
     graphics/Renderer.cpp
     level/LevelGeometry.cpp
     level/LevelMap.cpp
-    level/LevelCollision.cpp
+    physics/LevelCollision.cpp
+    physics/CharacterMovement.cpp
+    physics/PhysicsWorld.h
+    physics/SimplePhysicsWorld.cpp
     resource/ResourceManager.cpp
     scene/Actor.cpp
     scene/Scene.cpp

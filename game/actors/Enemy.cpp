@@ -8,6 +8,7 @@
 #include "graphics/ShaderProgram.h"
 #include "graphics/Texture.h"
 #include "graphics/Renderer.h"
+#include "physics/CharacterMovement.h"
 
 AEnemy::AEnemy(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader, DGameScene *InGameScene)
     : AActor()
@@ -72,8 +73,23 @@ void AEnemy::Update(double DeltaTime)
                         ToPlayer.X *= InvDistance;
                         ToPlayer.Z *= InvDistance;
 
-                        Position.X += ToPlayer.X * MoveSpeed * Delta;
-                        Position.Z += ToPlayer.Z * MoveSpeed * Delta;
+                        FCharacterMoveInput MoveInput;
+                        MoveInput.DeltaTime = Delta;
+                        MoveInput.BaseMoveSpeed = MoveSpeed;
+                        MoveInput.Acceleration = 0.0f;
+                        MoveInput.Deceleration = 0.0f;
+                        MoveInput.CurrentSpeed = MoveSpeed;
+                        MoveInput.ForwardXZ = ToPlayer;
+                        MoveInput.RightXZ = FVector3(1.0f, 0.0f, 0.0f);
+                        MoveInput.bMoveForward = true;
+                        MoveInput.bMoveBackward = false;
+                        MoveInput.bMoveLeft = false;
+                        MoveInput.bMoveRight = false;
+
+                        FCharacterMoveResult MoveResult;
+                        DCharacterMovement::ComputeMovement(MoveInput, Position, 0, 0.0f, MoveResult);
+
+                        Position = MoveResult.Position;
                     }
                 }
             }

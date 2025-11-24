@@ -317,3 +317,78 @@ OpenGL Draw
 * 스마트 포인터 없이도 안정적인 메모리 정책 유지
 * Doom 스타일 게임부터 일반 3D 게임까지 확장 가능한 구조
 * Renderer, Scene, Actor, ResourceManager 간 역할이 명확하게 분리됨
+# 9. Physics 모듈 리팩토링 계획
+
+엔진이 커질수록 **충돌/물리/시야 판정**을 한 곳에서 관리하는 편이 디버깅과 기능 확장에 유리하다. 현재는 `LevelCollision`, `Player`, `Enemy`, `GameScene` 등에 물리 성격 코드가 흩어져 있으므로, 이를 `engine/physics/` 모듈로 단계적으로 모으는 것을 목표로 한다.
+
+## 9.1 리팩토링 스코프
+
+- 기존 물리 관련 코드
+  - `engine/level/LevelCollision.*`  
+    - 충돌 해결 (`ResolveMovement`), 바닥 높이 쿼리, line-of-sight 체크
+  - `game/actors/Player.cpp::Update`  
+    - 이동/가속/감속, 걷기 바운스
+  - `game/actors/Enemy.cpp::Update`  
+    - 플레이어 추적, 이동
+  - `game/GameScene.cpp::ApplyHitscanDamage`  
+    - 히트스캔용 레이 검사 + 데미지 적용 로직
+
+우선은 **충돌/시야/이동 계산**을 physics 모듈로 옮기고, Actor/Scene/Game 쪽은 해당 API만 호출하도록 정리한다.
+
+## 9.2 모듈 구조 초안
+
+- `engine/physics/CollisionWorld.h/cpp`
+  - 기존 `DLevelCollision` 이동 또는 이름만 변경 (`DCollisionWorld`)  
+  - 책임
+    - 2D(XZ) 충돌 해결
+    - 바닥 높이 쿼리
+    - 라인 오브 사이트 판정 (`HasLineOfSight`)
+  - 의존성
+    - `DLevelGeometry`, `FLevelLinedef`, `IDoorQuery` 등 level 데이터 구조에 대한 read-only 접근
+
+- `engine/physics/CharacterMovement.h/cpp` (신규)
+  - 책임
+    - 입력(`WASD`, DeltaTime, 기본 이동 속도 등)을 받아 가속/감속/속도 클램프 처리
+    - 충돌은 `CollisionWorld`에 위임
+    - 최종 위치, 속도, 걷기 바운스 값을 계산하여 Actor가 사용
+
+- (후순위) `engine/physics/Raycast.h/cpp`
+  - 책임
+    - 일반화된 레이캐스트 (`Origin + Direction * t`, `MaxDistance`) 유틸
+    - 현재 `GameScene::ApplyHitscanDamage`에 있는 히트스캔 로직을 재사용 가능하게 분리
+
+## 9.3 단계별 리팩토링 계획
+
+1. **physics 디렉터리 도입**
+   - `engine/physics/` 디렉터리 및 CMake 연동 추가
+   - 초기에는 빈 `CollisionWorld` / `CharacterMovement` 골격만 생성
+
+2. **LevelCollision → CollisionWorld 이동**
+   - `engine/level/LevelCollision.*`를 `engine/physics/CollisionWorld.*`로 이동
+   - 공개 API/시그니처는 유지하여 동작 변화 없이 경로만 바꿈
+   - 기존 include
+     - `#include "level/LevelCollision.h"` → `#include "physics/CollisionWorld.h"`
+   - `GameScene`, `GameSceneBuilder` 등에서 새 경로 사용
+
+3. **플레이어 이동 로직 분리**
+   - `APlayer::Update`에서 순수 이동/가속/감속/보빙 계산을 `CharacterMovement`로 추출
+   - `APlayer`는 입력/카메라/회전만 담당하고, 실제 위치/속도/보빙은 physics 모듈에서 받은 결과를 적용
+
+4. **적 이동 로직 정리**
+   - `AEnemy::Update`에서 추적/의사결정은 남기되, 이동/속도 계산 부분은 `CharacterMovement` 또는 별도 헬퍼로 공통화
+   - 필요 시 적 이동도 `CollisionWorld`를 사용하도록 확장
+
+5. **레이캐스트/히트스캔 분리 (옵션)**
+   - `GameScene::ApplyHitscanDamage`를
+     - (1) Raycast 계산
+     - (2) Enemy에 데미지 적용 + HUD 메시지 표시
+     - 두 부분으로 나누고, (1)을 physics 모듈로 이동
+   - 총기, 인터랙션, 피킹 등에 재사용 가능한 형태로 유지
+
+6. **PhysicsWorld 상위 개념 검토 (후반 단계)**
+   - `CollisionWorld`, `CharacterMovement`, (선택) `Raycast`를 감싸는 `DPhysicsWorld` 같은 상위 객체 도입 여부 검토
+   - Scene/Game은 물리 세부 구현을 직접 알지 않고, PhysicsWorld 인터페이스만 사용하도록 점진적 전환
+
+각 단계는 **기존 동작을 최대한 유지**하는 방향으로 진행하고, 단계별로 별도 커밋/PR로 관리하여 롤백과 리뷰가 쉽도록 한다.
+
+---

@@ -7,7 +7,7 @@
 
 class DInput;
 class DCamera;
-class DLevelCollision;
+class DPhysicsWorld;
 class DGameScene;
 struct FDoorState;
 
@@ -16,7 +16,7 @@ class APlayer : public AActor
 private:
     DInput *Input;
     DCamera *Camera;
-    const DLevelCollision *Collision;
+    const DPhysicsWorld *PhysicsWorld;
     DGameScene *GameScene;
     float BaseMoveSpeed;
     float CurrentMoveSpeed;
@@ -36,7 +36,7 @@ private:
     int MaxAmmo;
 
 public:
-    APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCollision, DGameScene *InGameScene);
+    APlayer(DInput *InInput, DCamera *InCamera, const DPhysicsWorld *InPhysicsWorld, DGameScene *InGameScene);
     virtual ~APlayer();
 
 public:

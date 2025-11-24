@@ -4,7 +4,7 @@
 #include "graphics/Mesh.h"
 #include "graphics/ShaderProgram.h"
 #include "graphics/Texture.h"
-#include "level/LevelCollision.h"
+#include "physics/SimplePhysicsWorld.h"
 #include "level/LevelGeometry.h"
 #include "resource/ResourceManager.h"
 #include "actors/CeilingActor.h"
@@ -586,14 +586,17 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
     DLevelCollision *Collision = new DLevelCollision(Geometry, 0.3f, Scene);
     Scene->SetLevel(Geometry, Collision);
 
+    DSimplePhysicsWorld *PhysicsWorld = new DSimplePhysicsWorld(Geometry, 0.3f, Scene);
+    Scene->SetPhysicsWorld(PhysicsWorld);
+
     if (Camera != 0)
     {
         Camera->SetPosition(FVector3(PlayerPosition.X, PlayerPosition.Y + 0.5f, PlayerPosition.Z));
     }
 
-    const DLevelCollision *SceneCollision = Scene->GetLevelCollision();
+    const DPhysicsWorld *ScenePhysics = Scene->GetPhysicsWorld();
 
-    APlayer *Player = new APlayer(Input, Camera, SceneCollision, Scene);
+    APlayer *Player = new APlayer(Input, Camera, ScenePhysics, Scene);
     FTransform PlayerTransform;
     PlayerTransform.Position = PlayerPosition;
     Player->SetTransform(PlayerTransform);

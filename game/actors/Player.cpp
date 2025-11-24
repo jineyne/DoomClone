@@ -6,14 +6,14 @@
 #include "GameScene.h"
 #include "KeyActor.h"
 #include "graphics/Camera.h"
-#include "level/LevelCollision.h"
+#include "physics/PhysicsWorld.h"
 #include "window/Input.h"
 
-APlayer::APlayer(DInput *InInput, DCamera *InCamera, const DLevelCollision *InCollision, DGameScene *InGameScene)
+APlayer::APlayer(DInput *InInput, DCamera *InCamera, const DPhysicsWorld *InPhysicsWorld, DGameScene *InGameScene)
     : AActor()
     , Input(InInput)
     , Camera(InCamera)
-    , Collision(InCollision)
+    , PhysicsWorld(InPhysicsWorld)
     , GameScene(InGameScene)
     , BaseMoveSpeed(2.0f)
     , CurrentMoveSpeed(0.0f)
@@ -85,109 +85,39 @@ void APlayer::Update(double DeltaTime)
     FVector3 Right(CosYaw, 0.0f, SinYaw);
 
     FVector3 Position = Transform.Position;
-    FVector3 DesiredPosition = Position;
-    FVector3 MoveDirection(0.0f, 0.0f, 0.0f);
 
-    if (Input->IsKeyPressed(GLFW_KEY_W))
+    FCharacterMoveResult MoveResult;
+    bool bHasMoveResult = false;
+
+    if (PhysicsWorld != 0)
     {
-        MoveDirection.X += FlatForward.X;
-        MoveDirection.Z += FlatForward.Z;
-    }
-    if (Input->IsKeyPressed(GLFW_KEY_S))
-    {
-        MoveDirection.X -= FlatForward.X;
-        MoveDirection.Z -= FlatForward.Z;
-    }
-    if (Input->IsKeyPressed(GLFW_KEY_A))
-    {
-        MoveDirection.X -= Right.X;
-        MoveDirection.Z -= Right.Z;
-    }
-    if (Input->IsKeyPressed(GLFW_KEY_D))
-    {
-        MoveDirection.X += Right.X;
-        MoveDirection.Z += Right.Z;
-    }
+        FCharacterMoveInput MoveInput;
+        MoveInput.DeltaTime = Delta;
+        MoveInput.BaseMoveSpeed = BaseMoveSpeed;
+        MoveInput.Acceleration = Acceleration;
+        MoveInput.Deceleration = Deceleration;
+        MoveInput.CurrentSpeed = CurrentMoveSpeed;
+        MoveInput.ForwardXZ = FlatForward;
+        MoveInput.RightXZ = FVector3(Right.X, 0.0f, Right.Z);
+        MoveInput.bMoveForward = Input->IsKeyPressed(GLFW_KEY_W);
+        MoveInput.bMoveBackward = Input->IsKeyPressed(GLFW_KEY_S);
+        MoveInput.bMoveLeft = Input->IsKeyPressed(GLFW_KEY_A);
+        MoveInput.bMoveRight = Input->IsKeyPressed(GLFW_KEY_D);
 
-    bool bHasInput = (MoveDirection.X != 0.0f || MoveDirection.Z != 0.0f);
+        PhysicsWorld->ComputeCharacterMovement(MoveInput, Position, WalkTime, MoveResult);
+        bHasMoveResult = true;
 
-    if (bHasInput)
-    {
-        float LenSq = MoveDirection.X * MoveDirection.X + MoveDirection.Z * MoveDirection.Z;
-        if (LenSq > 0.0001f)
-        {
-            float InvLen = 1.0f / static_cast<float>(std::sqrt(LenSq));
-            MoveDirection.X *= InvLen;
-            MoveDirection.Z *= InvLen;
-        }
+        Transform.Position = MoveResult.Position;
+        CurrentMoveSpeed = MoveResult.CurrentSpeed;
+        WalkTime = MoveResult.WalkTime;
     }
-
-    float TargetSpeed = bHasInput ? BaseMoveSpeed : 0.0f;
-
-    if (CurrentMoveSpeed < TargetSpeed)
-    {
-        CurrentMoveSpeed += Acceleration * Delta;
-        if (CurrentMoveSpeed > TargetSpeed)
-        {
-            CurrentMoveSpeed = TargetSpeed;
-        }
-    }
-    else if (CurrentMoveSpeed > TargetSpeed)
-    {
-        CurrentMoveSpeed -= Deceleration * Delta;
-        if (CurrentMoveSpeed < TargetSpeed)
-        {
-            CurrentMoveSpeed = TargetSpeed;
-        }
-    }
-
-    if (CurrentMoveSpeed < 0.0f)
-    {
-        CurrentMoveSpeed = 0.0f;
-    }
-
-    FVector3 Velocity(
-        MoveDirection.X * CurrentMoveSpeed,
-        0.0f,
-        MoveDirection.Z * CurrentMoveSpeed);
-
-    DesiredPosition.X += Velocity.X * Delta;
-    DesiredPosition.Z += Velocity.Z * Delta;
-
-    if (Collision != 0)
-    {
-        Collision->ResolveMovement(Position, DesiredPosition);
-
-        float FloorHeight = 0.0f;
-        if (Collision->GetFloorHeightAtPosition(Position, FloorHeight))
-        {
-            const float FeetOffset = 1.0f;
-            Position.Y = FloorHeight + FeetOffset;
-        }
-    }
-    else
-    {
-        Position = DesiredPosition;
-    }
-
-    Transform.Position = Position;
 
     FVector3 Euler(0.0f, YawRadians, 0.0f);
     Transform.SetRotationFromEuler(Euler);
 
     if (Camera != 0)
     {
-        float BobOffset = 0.0f;
-        if (CurrentMoveSpeed > 0.01f && bHasInput)
-        {
-            float NormalizedSpeed = CurrentMoveSpeed / BaseMoveSpeed;
-            WalkTime += Delta * NormalizedSpeed * 8.0f;
-            BobOffset = static_cast<float>(std::sin(WalkTime)) * 0.03f;
-        }
-        else
-        {
-            WalkTime = 0.0f;
-        }
+        float BobOffset = bHasMoveResult ? MoveResult.BobOffset : 0.0f;
 
         FVector3 CameraPosition(
             Position.X,

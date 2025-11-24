@@ -3,7 +3,8 @@
 #include <string>
 
 #include "scene/Scene.h"
-#include "level/LevelCollision.h"
+#include "physics/PhysicsWorld.h"
+#include "physics/LevelCollision.h"
 
 #include <vector>
 
@@ -59,7 +60,7 @@ class DGameScene : public DScene, public IDoorQuery
 {
 private:
     DLevelGeometry *Geometry;
-    DLevelCollision *LevelCollision;
+    DPhysicsWorld *PhysicsWorld;
     DCamera *Camera;
     APlayer *Player;
     std::vector<AEnemy *> Enemies;
@@ -74,6 +75,7 @@ public:
 
 public:
     void SetLevel(DLevelGeometry *InGeometry, DLevelCollision *InLevelCollision);
+    void SetPhysicsWorld(DPhysicsWorld *InPhysicsWorld);
     void SetCamera(DCamera *InCamera);
     void SetPlayer(APlayer *InPlayer);
     void AddEnemy(AEnemy *InEnemy);
@@ -82,7 +84,7 @@ public:
     void ApplyHitscanDamage(const FVector3 &Origin, const FVector3 &Direction, float MaxDistance, float DamageAmount);
 
     const DLevelGeometry *GetLevelMap() const;
-    const DLevelCollision *GetLevelCollision() const;
+    const DPhysicsWorld *GetPhysicsWorld() const;
     const APlayer *GetPlayer() const;
 
 public:

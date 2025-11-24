@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "math/Vector.h"
 
@@ -31,3 +31,4 @@ public:
     bool GetFloorHeightAtPosition(const FVector3 &Position, float &OutFloorHeight) const;
     bool HasLineOfSight(const FVector3 &From, const FVector3 &To) const;
 };
+
