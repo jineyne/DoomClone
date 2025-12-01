@@ -61,6 +61,65 @@ bool DShaderProgram::InitializeFromSource(const char *VertexSource, const char *
     return true;
 }
 
+bool DShaderProgram::InitializeFromSource(const char *VertexSource, const char *FragmentSource, const char *GeometrySource)
+{
+    if (GeometrySource == 0)
+    {
+        return InitializeFromSource(VertexSource, FragmentSource);
+    }
+
+    unsigned int VertexShader = CreateShader(GL_VERTEX_SHADER, VertexSource);
+    if (VertexShader == 0)
+    {
+        return false;
+    }
+
+    unsigned int FragmentShader = CreateShader(GL_FRAGMENT_SHADER, FragmentSource);
+    if (FragmentShader == 0)
+    {
+        glDeleteShader(VertexShader);
+        return false;
+    }
+
+    unsigned int GeometryShader = CreateShader(GL_GEOMETRY_SHADER, GeometrySource);
+    if (GeometryShader == 0)
+    {
+        glDeleteShader(VertexShader);
+        glDeleteShader(FragmentShader);
+        return false;
+    }
+
+    unsigned int Program = glCreateProgram();
+    glAttachShader(Program, VertexShader);
+    glAttachShader(Program, FragmentShader);
+    glAttachShader(Program, GeometryShader);
+    glLinkProgram(Program);
+
+    int LinkStatus = 0;
+    glGetProgramiv(Program, GL_LINK_STATUS, &LinkStatus);
+    if (LinkStatus == 0)
+    {
+        char InfoLog[512] = {};
+        glGetProgramInfoLog(Program, sizeof(InfoLog), 0, InfoLog);
+        DLog::Info("Shader program link failed.");
+
+        glDeleteShader(VertexShader);
+        glDeleteShader(FragmentShader);
+        glDeleteShader(GeometryShader);
+        glDeleteProgram(Program);
+
+        return false;
+    }
+
+    glDeleteShader(VertexShader);
+    glDeleteShader(FragmentShader);
+    glDeleteShader(GeometryShader);
+
+    ProgramHandle = Program;
+
+    return true;
+}
+
 void DShaderProgram::Use() const
 {
     if (ProgramHandle != 0)

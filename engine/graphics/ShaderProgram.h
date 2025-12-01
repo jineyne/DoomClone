@@ -11,6 +11,7 @@ public:
 
 public:
     bool InitializeFromSource(const char *VertexSource, const char *FragmentSource);
+    bool InitializeFromSource(const char *VertexSource, const char *FragmentSource, const char *GeometrySource);
     void Use() const;
     void SetMat4(const char *Name, const float *Value) const;
     void SetInt(const char *Name, int Value) const;
