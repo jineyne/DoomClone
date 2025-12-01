@@ -8,16 +8,18 @@
 #include "graphics/Renderer.h"
 #include "graphics/ShaderProgram.h"
 #include "graphics/Texture.h"
+#include "graphics/Material.h"
 
 AKeyActor::AKeyActor(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader, DGameScene *InGameScene, const std::string &InKeyId)
     : AActor()
     , Mesh(InMesh)
-    , Texture(InTexture)
+    , Material()
     , Shader(InShader)
     , GameScene(InGameScene)
     , KeyId(InKeyId)
     , bCollected(false)
 {
+    Material.BaseTexture = InTexture;
 }
 
 AKeyActor::~AKeyActor()
@@ -48,7 +50,7 @@ void AKeyActor::SubmitRender(DRenderer *Renderer)
 
     FRenderElement Element;
     Element.Mesh = Mesh;
-    Element.Texture = Texture;
+    Element.Material = &Material;
     Element.Shader = Shader;
     Element.WorldMatrix = Transform.ToMatrix();
     Element.bDepthTest = true;

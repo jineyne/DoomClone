@@ -101,6 +101,38 @@ void DShaderProgram::SetInt(const char *Name, int Value) const
     glUniform1i(Location, Value);
 }
 
+void DShaderProgram::SetFloat(const char *Name, float Value) const
+{
+    if (ProgramHandle == 0 || Name == 0)
+    {
+        return;
+    }
+
+    int Location = glGetUniformLocation(ProgramHandle, Name);
+    if (Location == -1)
+    {
+        return;
+    }
+
+    glUniform1f(Location, Value);
+}
+
+void DShaderProgram::SetVec3(const char *Name, float X, float Y, float Z) const
+{
+    if (ProgramHandle == 0 || Name == 0)
+    {
+        return;
+    }
+
+    int Location = glGetUniformLocation(ProgramHandle, Name);
+    if (Location == -1)
+    {
+        return;
+    }
+
+    glUniform3f(Location, X, Y, Z);
+}
+
 void DShaderProgram::SetVec2(const char *Name, float X, float Y) const
 {
     if (ProgramHandle == 0 || Name == 0)

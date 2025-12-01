@@ -1,11 +1,11 @@
 #pragma once
 
 #include "scene/Actor.h"
+#include "graphics/Material.h"
 
 #include <string>
 
 class DMesh;
-class DTexture;
 class DShaderProgram;
 class DRenderer;
 class APlayer;
@@ -15,7 +15,7 @@ class AKeyActor : public AActor
 {
 private:
     DMesh *Mesh;
-    DTexture *Texture;
+    DMaterial Material;
     DShaderProgram *Shader;
     DGameScene *GameScene;
     std::string KeyId;

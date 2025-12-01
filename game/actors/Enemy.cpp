@@ -7,13 +7,14 @@
 #include "graphics/Mesh.h"
 #include "graphics/ShaderProgram.h"
 #include "graphics/Texture.h"
+#include "graphics/Material.h"
 #include "graphics/Renderer.h"
 #include "physics/PhysicsWorld.h"
 
 AEnemy::AEnemy(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader, DGameScene *InGameScene)
     : AActor()
     , Mesh(InMesh)
-    , Texture(InTexture)
+    , Material()
     , Shader(InShader)
     , GameScene(InGameScene)
     , MoveSpeed(0.5f)
@@ -25,6 +26,7 @@ AEnemy::AEnemy(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader, DGa
     , MaxHealth(50.0f)
     , bIsAlive(true)
 {
+    Material.BaseTexture = InTexture;
 }
 
 AEnemy::~AEnemy()
@@ -122,7 +124,7 @@ void AEnemy::SubmitRender(DRenderer *Renderer)
 
     FRenderElement Element;
     Element.Mesh = Mesh;
-    Element.Texture = Texture;
+    Element.Material = &Material;
     Element.Shader = Shader;
     Element.WorldMatrix = Transform.ToMatrix();
     Element.bDepthTest = true;

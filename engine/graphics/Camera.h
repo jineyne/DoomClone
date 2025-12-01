@@ -24,6 +24,7 @@ public:
 public:
     const FMatrix4 &GetViewMatrix() const;
     const FMatrix4 &GetProjectionMatrix() const;
+    const FVector3 &GetPosition() const;
 
 private:
     void UpdateViewMatrix();

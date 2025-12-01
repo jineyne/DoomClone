@@ -91,6 +91,23 @@ DTexture *DResourceManager::GetTexture(const std::string &Id) const
     return It->second;
 }
 
+DTexture *DResourceManager::RegisterTexture(const std::string &Id, DTexture *Texture)
+{
+    if (Texture == 0)
+    {
+        return 0;
+    }
+
+    std::map<std::string, DTexture *>::iterator Existing = Textures.find(Id);
+    if (Existing != Textures.end())
+    {
+        return Existing->second;
+    }
+
+    Textures[Id] = Texture;
+    return Texture;
+}
+
 DShaderProgram *DResourceManager::CreateShaderFromSource(const std::string &Id, const char *VertexSource, const char *FragmentSource)
 {
     std::map<std::string, DShaderProgram *>::iterator Existing = Shaders.find(Id);

@@ -3,15 +3,17 @@
 #include "graphics/Mesh.h"
 #include "graphics/ShaderProgram.h"
 #include "graphics/Texture.h"
+#include "graphics/Material.h"
 #include "graphics/Renderer.h"
 
 ACubeActor::ACubeActor(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader)
     : AActor()
     , Mesh(InMesh)
-    , Texture(InTexture)
+    , Material()
     , Shader(InShader)
     , RotationRadians(0.0f)
 {
+    Material.BaseTexture = InTexture;
 }
 
 ACubeActor::~ACubeActor()
@@ -34,7 +36,7 @@ void ACubeActor::SubmitRender(DRenderer *Renderer)
 
     FRenderElement Element;
     Element.Mesh = Mesh;
-    Element.Texture = Texture;
+    Element.Material = &Material;
     Element.Shader = Shader;
     Element.WorldMatrix = Transform.ToMatrix();
     Element.bDepthTest = true;
@@ -42,4 +44,3 @@ void ACubeActor::SubmitRender(DRenderer *Renderer)
 
     Renderer->Submit(Element);
 }
-

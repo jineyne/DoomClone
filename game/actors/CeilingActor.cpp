@@ -3,14 +3,16 @@
 #include "graphics/Mesh.h"
 #include "graphics/ShaderProgram.h"
 #include "graphics/Texture.h"
+#include "graphics/Material.h"
 #include "graphics/Renderer.h"
 
 ACeilingActor::ACeilingActor(DMesh *InMesh, DTexture *InTexture, DShaderProgram *InShader)
     : AActor()
     , Mesh(InMesh)
-    , Texture(InTexture)
+    , Material()
     , Shader(InShader)
 {
+    Material.BaseTexture = InTexture;
 }
 
 ACeilingActor::~ACeilingActor()
@@ -31,7 +33,7 @@ void ACeilingActor::SubmitRender(DRenderer *Renderer)
 
     FRenderElement Element;
     Element.Mesh = Mesh;
-    Element.Texture = Texture;
+    Element.Material = &Material;
     Element.Shader = Shader;
     Element.WorldMatrix = Transform.ToMatrix();
     Element.bDepthTest = true;
@@ -40,8 +42,8 @@ void ACeilingActor::SubmitRender(DRenderer *Renderer)
     const float UNITS_PER_TILE = 1.0f;
     float Width = Transform.Scale.X;
     float Depth = Transform.Scale.Y;
-    Element.TilingU = Width / UNITS_PER_TILE;
-    Element.TilingV = Depth / UNITS_PER_TILE;
+    Material.TilingU = Width / UNITS_PER_TILE;
+    Material.TilingV = Depth / UNITS_PER_TILE;
 
     Renderer->Submit(Element);
 }

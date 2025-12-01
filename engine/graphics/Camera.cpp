@@ -39,6 +39,11 @@ const FMatrix4 &DCamera::GetProjectionMatrix() const
     return Projection;
 }
 
+const FVector3 &DCamera::GetPosition() const
+{
+    return Position;
+}
+
 void DCamera::UpdateViewMatrix()
 {
     FVector3 Target(

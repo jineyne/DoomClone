@@ -27,6 +27,7 @@ public:
 
     DTexture *LoadTexture(const std::string &Id);
     DTexture *GetTexture(const std::string &Id) const;
+    DTexture *RegisterTexture(const std::string &Id, DTexture *Texture);
 
     DShaderProgram *CreateShaderFromSource(const std::string &Id, const char *VertexSource, const char *FragmentSource);
     DShaderProgram *CreateShaderFromFiles(const std::string &Id, const std::string &VertexRelativePath, const std::string &FragmentRelativePath);

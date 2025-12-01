@@ -1,24 +1,270 @@
 #include "GameSceneBuilder.h"
 
 #include "graphics/Camera.h"
+#include <glad/glad.h>
 #include "graphics/Mesh.h"
 #include "graphics/ShaderProgram.h"
 #include "graphics/Texture.h"
 #include "physics/SimplePhysicsWorld.h"
 #include "level/LevelGeometry.h"
 #include "resource/ResourceManager.h"
-#include "actors/CeilingActor.h"
 #include "actors/Enemy.h"
-#include "actors/FloorActor.h"
 #include "actors/DoorActor.h"
 #include "actors/KeyActor.h"
 #include "actors/Player.h"
-#include "actors/WallActor.h"
+#include "actors/StaticMapActor.h"
 #include "window/Input.h"
 #include "GameScene.h"
+#include "graphics/stb_image.h"
+
+#include <map>
+#include <set>
+#include <vector>
+#include <cmath>
 
 namespace
 {
+    struct FAtlasRect
+    {
+        int X;
+        int Y;
+        int Width;
+        int Height;
+        float OffsetU;
+        float OffsetV;
+        float ScaleU;
+        float ScaleV;
+
+        FAtlasRect()
+            : X(0)
+            , Y(0)
+            , Width(0)
+            , Height(0)
+            , OffsetU(0.0f)
+            , OffsetV(0.0f)
+            , ScaleU(0.0f)
+            , ScaleV(0.0f)
+        {
+        }
+    };
+
+    struct FVector2
+    {
+        float X;
+        float Y;
+
+        FVector2()
+            : X(0.0f)
+            , Y(0.0f)
+        {
+        }
+
+        FVector2(float InX, float InY)
+            : X(InX)
+            , Y(InY)
+        {
+        }
+    };
+
+    struct FSectorBounds
+    {
+        float MinX;
+        float MaxX;
+        float MinY;
+        float MaxY;
+        bool bValid;
+
+        FSectorBounds()
+            : MinX(0.0f)
+            , MaxX(0.0f)
+            , MinY(0.0f)
+            , MaxY(0.0f)
+            , bValid(false)
+        {
+        }
+    };
+
+    struct FAtlasSource
+    {
+        std::string Id;
+        std::string FullPath;
+        int Width;
+        int Height;
+        int Channels;
+        unsigned char *Pixels;
+
+        FAtlasSource()
+            : Id()
+            , FullPath()
+            , Width(0)
+            , Height(0)
+            , Channels(0)
+            , Pixels(0)
+        {
+        }
+    };
+
+    bool BuildTextureAtlas(DResourceManager *Resources, const std::set<std::string> &TextureIds, DTexture *&OutAtlasTexture, std::map<std::string, FAtlasRect> &OutAtlasRects)
+    {
+        OutAtlasTexture = 0;
+        OutAtlasRects.clear();
+
+        if (Resources == 0 || TextureIds.empty())
+        {
+            return false;
+        }
+
+        std::vector<FAtlasSource> Sources;
+        Sources.reserve(TextureIds.size());
+
+        for (std::set<std::string>::const_iterator It = TextureIds.begin(); It != TextureIds.end(); ++It)
+        {
+            std::string FullPath;
+            if (!Resources->GetAssetFullPath(*It, FullPath))
+            {
+                continue;
+            }
+
+            FAtlasSource Source;
+            Source.Id = *It;
+            Source.FullPath = FullPath;
+            Source.Pixels = stbi_load(FullPath.c_str(), &Source.Width, &Source.Height, &Source.Channels, 0);
+
+            if (Source.Pixels == 0 || Source.Width <= 0 || Source.Height <= 0)
+            {
+                continue;
+            }
+
+            Sources.push_back(Source);
+        }
+
+        if (Sources.empty())
+        {
+            return false;
+        }
+
+        const int ATLAS_WIDTH = 2048;
+        int CurrentX = 0;
+        int CurrentY = 0;
+        int RowHeight = 0;
+        int AtlasHeight = 0;
+
+        for (size_t Index = 0; Index < Sources.size(); ++Index)
+        {
+            FAtlasSource &Source = Sources[Index];
+
+            if (Source.Width > ATLAS_WIDTH)
+            {
+                Source.Width = ATLAS_WIDTH;
+            }
+
+            if (CurrentX + Source.Width > ATLAS_WIDTH)
+            {
+                CurrentX = 0;
+                CurrentY += RowHeight;
+                RowHeight = 0;
+            }
+
+            FAtlasRect Rect;
+            Rect.X = CurrentX;
+            Rect.Y = CurrentY;
+            Rect.Width = Source.Width;
+            Rect.Height = Source.Height;
+
+            OutAtlasRects[Source.Id] = Rect;
+
+            CurrentX += Source.Width;
+            if (Source.Height > RowHeight)
+            {
+                RowHeight = Source.Height;
+            }
+        }
+
+        AtlasHeight = CurrentY + RowHeight;
+
+        OutAtlasTexture = new DTexture();
+        if (!OutAtlasTexture->CreateBlank(ATLAS_WIDTH, AtlasHeight, 4))
+        {
+            delete OutAtlasTexture;
+            OutAtlasTexture = 0;
+
+            for (size_t Index = 0; Index < Sources.size(); ++Index)
+            {
+                if (Sources[Index].Pixels != 0)
+                {
+                    stbi_image_free(Sources[Index].Pixels);
+                    Sources[Index].Pixels = 0;
+                }
+            }
+            return false;
+        }
+
+        for (size_t Index = 0; Index < Sources.size(); ++Index)
+        {
+            const FAtlasSource &Source = Sources[Index];
+            std::map<std::string, FAtlasRect>::iterator RectIt = OutAtlasRects.find(Source.Id);
+            if (RectIt == OutAtlasRects.end())
+            {
+                continue;
+            }
+
+            OutAtlasTexture->UpdateRegion(RectIt->second.X, RectIt->second.Y, Source.Width, Source.Height, Source.Pixels, Source.Channels);
+        }
+
+        OutAtlasTexture->Bind(0);
+        glGenerateMipmap(GL_TEXTURE_2D);
+
+        for (size_t Index = 0; Index < Sources.size(); ++Index)
+        {
+            if (Sources[Index].Pixels != 0)
+            {
+                stbi_image_free(Sources[Index].Pixels);
+            }
+        }
+
+        for (std::map<std::string, FAtlasRect>::iterator It = OutAtlasRects.begin(); It != OutAtlasRects.end(); ++It)
+        {
+            FAtlasRect &Rect = It->second;
+            Rect.OffsetU = static_cast<float>(Rect.X) / static_cast<float>(ATLAS_WIDTH);
+            Rect.OffsetV = static_cast<float>(Rect.Y) / static_cast<float>(AtlasHeight);
+            Rect.ScaleU = static_cast<float>(Rect.Width) / static_cast<float>(ATLAS_WIDTH);
+            Rect.ScaleV = static_cast<float>(Rect.Height) / static_cast<float>(AtlasHeight);
+        }
+
+        return true;
+    }
+
+    void AddQuad(std::vector<float> &Vertices, std::vector<unsigned int> &Indices, const FVector3 &P0, const FVector3 &P1, const FVector3 &P2, const FVector3 &P3, const FVector3 &Normal, const FVector2 &UV0, const FVector2 &UV1, const FVector2 &UV2, const FVector2 &UV3)
+    {
+        unsigned int StartIndex = static_cast<unsigned int>(Vertices.size() / 8);
+
+        const FVector3 Positions[4] = {P0, P1, P2, P3};
+        const FVector2 UVs[4] = {UV0, UV1, UV2, UV3};
+
+        for (int i = 0; i < 4; ++i)
+        {
+            Vertices.push_back(Positions[i].X);
+            Vertices.push_back(Positions[i].Y);
+            Vertices.push_back(Positions[i].Z);
+
+            Vertices.push_back(Normal.X);
+            Vertices.push_back(Normal.Y);
+            Vertices.push_back(Normal.Z);
+
+            Vertices.push_back(UVs[i].X);
+            Vertices.push_back(UVs[i].Y);
+        }
+
+        // Two triangles: 0-1-2, 2-3-0
+        Indices.push_back(StartIndex + 0);
+        Indices.push_back(StartIndex + 1);
+        Indices.push_back(StartIndex + 2);
+
+        Indices.push_back(StartIndex + 2);
+        Indices.push_back(StartIndex + 3);
+        Indices.push_back(StartIndex + 0);
+    }
+
     void BuildCubeData(float *&OutVertices, int &OutVertexCount, unsigned int *&OutIndices, int &OutIndexCount)
     {
         static float CubeVertices[] = {
@@ -197,16 +443,13 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
     std::vector<FVector3> SectorCenters;
     SectorCenters.resize(Sectors.size());
 
-    // Build simple geometry: for each sector, create a single floor/ceiling box
+    // Precompute sector bounds/centers
+    std::vector<FSectorBounds> SectorBounds;
+    SectorBounds.resize(Sectors.size());
+
     for (size_t SectorIndex = 0; SectorIndex < Sectors.size(); ++SectorIndex)
     {
-        const FLevelSector &Sector = Sectors[SectorIndex];
-
-        float MinX = 0.0f;
-        float MaxX = 0.0f;
-        float MinY = 0.0f;
-        float MaxY = 0.0f;
-        bool bHasBounds = false;
+        FSectorBounds Bounds;
 
         for (size_t LineIndex = 0; LineIndex < Linedefs.size(); ++LineIndex)
         {
@@ -230,71 +473,271 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
             float X2 = V2.X;
             float Y2 = V2.Y;
 
-            if (!bHasBounds)
+            if (!Bounds.bValid)
             {
-                MinX = X1;
-                MaxX = X1;
-                MinY = Y1;
-                MaxY = Y1;
-                bHasBounds = true;
+                Bounds.MinX = X1;
+                Bounds.MaxX = X1;
+                Bounds.MinY = Y1;
+                Bounds.MaxY = Y1;
+                Bounds.bValid = true;
             }
 
-            if (X1 < MinX) MinX = X1;
-            if (X1 > MaxX) MaxX = X1;
-            if (Y1 < MinY) MinY = Y1;
-            if (Y1 > MaxY) MaxY = Y1;
+            if (X1 < Bounds.MinX) Bounds.MinX = X1;
+            if (X1 > Bounds.MaxX) Bounds.MaxX = X1;
+            if (Y1 < Bounds.MinY) Bounds.MinY = Y1;
+            if (Y1 > Bounds.MaxY) Bounds.MaxY = Y1;
 
-            if (X2 < MinX) MinX = X2;
-            if (X2 > MaxX) MaxX = X2;
-            if (Y2 < MinY) MinY = Y2;
-            if (Y2 > MaxY) MaxY = Y2;
+            if (X2 < Bounds.MinX) Bounds.MinX = X2;
+            if (X2 > Bounds.MaxX) Bounds.MaxX = X2;
+            if (Y2 < Bounds.MinY) Bounds.MinY = Y2;
+            if (Y2 > Bounds.MaxY) Bounds.MaxY = Y2;
         }
 
-        if (!bHasBounds)
+        if (Bounds.bValid)
+        {
+            float CenterX = 0.5f * (Bounds.MinX + Bounds.MaxX);
+            float CenterZ = 0.5f * (Bounds.MinY + Bounds.MaxY);
+            if (SectorIndex < SectorCenters.size())
+            {
+                SectorCenters[SectorIndex] = FVector3(CenterX, 0.0f, CenterZ);
+            }
+        }
+
+        SectorBounds[SectorIndex] = Bounds;
+    }
+
+    // Gather textures used by static map geometry
+    std::set<std::string> MapTextureIds;
+    for (size_t SectorIndex = 0; SectorIndex < Sectors.size(); ++SectorIndex)
+    {
+        const FLevelSector &Sector = Sectors[SectorIndex];
+        MapTextureIds.insert("textures/" + Sector.FloorTexture);
+        MapTextureIds.insert("textures/" + Sector.CeilingTexture);
+        MapTextureIds.insert("textures/" + Sector.WallTexture);
+    }
+
+    DTexture *AtlasTexture = 0;
+    std::map<std::string, FAtlasRect> AtlasRects;
+    BuildTextureAtlas(Resources, MapTextureIds, AtlasTexture, AtlasRects);
+    if (AtlasTexture != 0)
+    {
+        Resources->RegisterTexture("map_atlas", AtlasTexture);
+    }
+
+    std::vector<float> MapVertices;
+    std::vector<unsigned int> MapIndices;
+
+    auto FindAtlas = [&AtlasRects](const std::string &Id) -> const FAtlasRect *
+    {
+        std::map<std::string, FAtlasRect>::const_iterator It = AtlasRects.find(Id);
+        if (It == AtlasRects.end())
+        {
+            return 0;
+        }
+        return &It->second;
+    };
+
+    // Floors and ceilings
+    for (size_t SectorIndex = 0; SectorIndex < Sectors.size(); ++SectorIndex)
+    {
+        const FLevelSector &Sector = Sectors[SectorIndex];
+        const FSectorBounds &Bounds = SectorBounds[SectorIndex];
+        if (!Bounds.bValid)
         {
             continue;
         }
 
-        float CenterX = 0.5f * (MinX + MaxX);
-        float CenterZ = 0.5f * (MinY + MaxY);
-        float Width = MaxX - MinX;
-        float Depth = MaxY - MinY;
+        float MinX = Bounds.MinX;
+        float MaxX = Bounds.MaxX;
+        float MinZ = Bounds.MinY;
+        float MaxZ = Bounds.MaxY;
 
-        if (SectorIndex < SectorCenters.size())
-        {
-            SectorCenters[SectorIndex] = FVector3(CenterX, 0.0f, CenterZ);
-        }
+        float Width = MaxX - MinX;
+        float Depth = MaxZ - MinZ;
+
+        FVector3 P0(MinX, Sector.FloorHeight, MinZ);
+        FVector3 P1(MaxX, Sector.FloorHeight, MinZ);
+        FVector3 P2(MaxX, Sector.FloorHeight, MaxZ);
+        FVector3 P3(MinX, Sector.FloorHeight, MaxZ);
 
         std::string FloorTexPath = "textures/" + Sector.FloorTexture;
-        std::string CeilTexPath = "textures/" + Sector.CeilingTexture;
-
-        DTexture *FloorTexture = Resources->LoadTexture(FloorTexPath);
-        DTexture *CeilingTexture = Resources->LoadTexture(CeilTexPath);
-
-        if (FloorTexture != 0)
+        const FAtlasRect *FloorRect = FindAtlas(FloorTexPath);
+        if (FloorRect != 0)
         {
-            AFloorActor *Floor = new AFloorActor(QuadMesh, FloorTexture, Shader);
-            FTransform FloorTransform;
-            FloorTransform.Position = FVector3(CenterX, Sector.FloorHeight, CenterZ);
-            FloorTransform.Scale = FVector3(Width, Depth, 1);
-            float Pitch = -3.1415926535f * 0.5f;
-            FVector3 Euler(Pitch, 0.0f, 0.0f);
-            FloorTransform.SetRotationFromEuler(Euler);
-            Floor->SetTransform(FloorTransform);
-            Scene->AddActor(Floor);
+            FVector2 UV0(FloorRect->OffsetU, FloorRect->OffsetV);
+            FVector2 UV1(FloorRect->OffsetU + FloorRect->ScaleU, FloorRect->OffsetV);
+            FVector2 UV2(FloorRect->OffsetU + FloorRect->ScaleU, FloorRect->OffsetV + FloorRect->ScaleV);
+            FVector2 UV3(FloorRect->OffsetU, FloorRect->OffsetV + FloorRect->ScaleV);
+
+            AddQuad(MapVertices, MapIndices, P0, P1, P2, P3, FVector3(0.0f, 1.0f, 0.0f), UV0, UV1, UV2, UV3);
         }
 
-        if (CeilingTexture != 0)
+        std::string CeilTexPath = "textures/" + Sector.CeilingTexture;
+        const FAtlasRect *CeilRect = FindAtlas(CeilTexPath);
+        if (CeilRect != 0)
         {
-            ACeilingActor *Ceiling = new ACeilingActor(QuadMesh, CeilingTexture, Shader);
-            FTransform CeilingTransform;
-            CeilingTransform.Position = FVector3(CenterX, Sector.CeilingHeight, CenterZ);
-            CeilingTransform.Scale = FVector3(Width, Depth, 1);
-            float Pitch = 3.1415926535f * 0.5f;
-            FVector3 Euler(Pitch, 0.0f, 0.0f);
-            CeilingTransform.SetRotationFromEuler(Euler);
-            Ceiling->SetTransform(CeilingTransform);
-            Scene->AddActor(Ceiling);
+            FVector3 CP0(MinX, Sector.CeilingHeight, MinZ);
+            FVector3 CP1(MaxX, Sector.CeilingHeight, MinZ);
+            FVector3 CP2(MaxX, Sector.CeilingHeight, MaxZ);
+            FVector3 CP3(MinX, Sector.CeilingHeight, MaxZ);
+
+            FVector2 UV0(CeilRect->OffsetU, CeilRect->OffsetV);
+            FVector2 UV1(CeilRect->OffsetU + CeilRect->ScaleU, CeilRect->OffsetV);
+            FVector2 UV2(CeilRect->OffsetU + CeilRect->ScaleU, CeilRect->OffsetV + CeilRect->ScaleV);
+            FVector2 UV3(CeilRect->OffsetU, CeilRect->OffsetV + CeilRect->ScaleV);
+
+            AddQuad(MapVertices, MapIndices, CP0, CP3, CP2, CP1, FVector3(0.0f, -1.0f, 0.0f), UV0, UV3, UV2, UV1);
+        }
+    }
+
+    // Walls (static, non-door)
+    for (size_t LineIndex = 0; LineIndex < Linedefs.size(); ++LineIndex)
+    {
+        const FLevelLinedef &LineDef = Linedefs[LineIndex];
+
+        if (LineDef.bIsDoor)
+        {
+            continue;
+        }
+
+        if (LineDef.FrontSector < 0 || LineDef.FrontSector >= static_cast<int>(Sectors.size()))
+        {
+            continue;
+        }
+
+        if (LineDef.Vertex1 < 0 || LineDef.Vertex1 >= static_cast<int>(Vertices.size()) ||
+            LineDef.Vertex2 < 0 || LineDef.Vertex2 >= static_cast<int>(Vertices.size()))
+        {
+            continue;
+        }
+
+        const FLevelSector &FrontSector = Sectors[static_cast<size_t>(LineDef.FrontSector)];
+        const FLevelSector *BackSectorPtr = 0;
+        if (LineDef.BackSector >= 0 && LineDef.BackSector < static_cast<int>(Sectors.size()))
+        {
+            BackSectorPtr = &Sectors[static_cast<size_t>(LineDef.BackSector)];
+        }
+
+        const FMapVertex &V1 = Vertices[static_cast<size_t>(LineDef.Vertex1)];
+        const FMapVertex &V2 = Vertices[static_cast<size_t>(LineDef.Vertex2)];
+
+        float X1 = V1.X;
+        float Z1 = V1.Y;
+        float X2 = V2.X;
+        float Z2 = V2.Y;
+
+        float DX = X2 - X1;
+        float DZ = Z2 - Z1;
+        float Length = std::sqrt(DX * DX + DZ * DZ);
+        if (Length <= 0.0001f)
+        {
+            continue;
+        }
+
+        float CenterX = 0.5f * (X1 + X2);
+        float CenterZ = 0.5f * (Z1 + Z2);
+
+        float NormalX = 0.0f;
+        float NormalZ = 0.0f;
+        float InvLength = 1.0f / Length;
+        NormalX = -DZ * InvLength;
+        NormalZ = DX * InvLength;
+
+        if (LineDef.FrontSector >= 0 && LineDef.FrontSector < static_cast<int>(SectorCenters.size()))
+        {
+            const FVector3 &FrontCenter = SectorCenters[static_cast<size_t>(LineDef.FrontSector)];
+            float ToFrontX = FrontCenter.X - CenterX;
+            float ToFrontZ = FrontCenter.Z - CenterZ;
+            float Dot = ToFrontX * NormalX + ToFrontZ * NormalZ;
+            if (Dot < 0.0f)
+            {
+                NormalX = -NormalX;
+                NormalZ = -NormalZ;
+            }
+        }
+
+        FVector3 Normal(NormalX, 0.0f, NormalZ);
+
+        auto AddWallSection = [&](float Bottom, float Top, const std::string &TexPath)
+        {
+            if (Top <= Bottom + 0.0001f)
+            {
+                return;
+            }
+
+            const FAtlasRect *Rect = FindAtlas(TexPath);
+            if (Rect == 0)
+            {
+                return;
+            }
+
+            FVector3 P0(X1, Bottom, Z1);
+            FVector3 P1(X2, Bottom, Z2);
+            FVector3 P2(X2, Top, Z2);
+            FVector3 P3(X1, Top, Z1);
+
+            float Height = Top - Bottom;
+
+            FVector2 UV0(Rect->OffsetU, Rect->OffsetV);
+            FVector2 UV1(Rect->OffsetU + Rect->ScaleU, Rect->OffsetV);
+            FVector2 UV2(Rect->OffsetU + Rect->ScaleU, Rect->OffsetV + Rect->ScaleV);
+            FVector2 UV3(Rect->OffsetU, Rect->OffsetV + Rect->ScaleV);
+
+            AddQuad(MapVertices, MapIndices, P0, P1, P2, P3, Normal, UV0, UV1, UV2, UV3);
+        };
+
+        if (BackSectorPtr == 0)
+        {
+            float Bottom = FrontSector.FloorHeight;
+            float Top = FrontSector.CeilingHeight;
+            std::string TexPath = "textures/" + FrontSector.WallTexture;
+            AddWallSection(Bottom, Top, TexPath);
+        }
+        else
+        {
+            const FLevelSector &BackSector = *BackSectorPtr;
+
+            float FrontCeil = FrontSector.CeilingHeight;
+            float BackCeil = BackSector.CeilingHeight;
+
+            float UpperTop = FrontCeil > BackCeil ? FrontCeil : BackCeil;
+            float UpperBottom = FrontCeil > BackCeil ? BackCeil : FrontCeil;
+
+            if (UpperTop > UpperBottom + 0.001f)
+            {
+                const FLevelSector &HighSector = (FrontCeil > BackCeil) ? FrontSector : BackSector;
+                std::string TexPath = "textures/" + HighSector.WallTexture;
+                AddWallSection(UpperBottom, UpperTop, TexPath);
+            }
+
+            float FrontFloor = FrontSector.FloorHeight;
+            float BackFloor = BackSector.FloorHeight;
+
+            float LowerTop = FrontFloor < BackFloor ? BackFloor : FrontFloor;
+            float LowerBottom = FrontFloor < BackFloor ? FrontFloor : BackFloor;
+
+            if (LowerTop > LowerBottom + 0.001f)
+            {
+                const FLevelSector &LowSector = (FrontFloor < BackFloor) ? FrontSector : BackSector;
+                std::string TexPath = "textures/" + LowSector.WallTexture;
+                AddWallSection(LowerBottom, LowerTop, TexPath);
+            }
+        }
+    }
+
+    if (!MapVertices.empty() && !MapIndices.empty() && AtlasTexture != 0)
+    {
+        DMesh *MapMesh = new DMesh();
+        if (MapMesh->Initialize(&MapVertices[0], static_cast<int>(MapVertices.size()), &MapIndices[0], static_cast<int>(MapIndices.size())))
+        {
+            Resources->RegisterMesh("map_static", MapMesh);
+
+            AStaticMapActor *MapActor = new AStaticMapActor(MapMesh, AtlasTexture, Shader);
+            Scene->AddActor(MapActor);
+        }
+        else
+        {
+            delete MapMesh;
         }
     }
 
@@ -358,7 +801,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
         }
     }
 
-    // Simple walls from linedefs (add solid walls, portals, and doors)
+    // Door actors (dynamic)
     for (size_t LineIndex = 0; LineIndex < Linedefs.size(); ++LineIndex)
     {
         const FLevelLinedef &LineDef = Linedefs[LineIndex];
@@ -472,7 +915,7 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
                 DoorTransform.Position = DoorState->ClosedPosition;
                 DoorTransform.Scale = FVector3(Length, Height, 1.0f);
 
-                float Yaw = std::atan2(DZ, DX);
+                float Yaw = std::atan2(-DZ, DX);
                 FVector3 Euler(0.0f, Yaw, 0.0f);
                 DoorTransform.SetRotationFromEuler(Euler);
 
@@ -481,104 +924,6 @@ DScene *CreateGameScene(DRenderer *Renderer, DResourceManager *Resources, DCamer
                 DoorState->DoorActor = DoorActor;
 
                 Scene->AddActor(DoorActor);
-            }
-
-            continue;
-        }
-        // Solid wall when there is no back sector
-        if (LineDef.BackSector < 0)
-        {
-            float CenterY = 0.5f * (FrontSector.FloorHeight + FrontSector.CeilingHeight);
-            float Height = FrontSector.CeilingHeight - FrontSector.FloorHeight;
-
-            std::string WallTexPath = "textures/" + FrontSector.WallTexture;
-            DTexture *WallTexture = Resources->LoadTexture(WallTexPath);
-
-            if (WallTexture != 0)
-            {
-                AWallActor *WallActor = new AWallActor(QuadMesh, WallTexture, Shader);
-                FTransform WallTransform;
-                WallTransform.Position = FVector3(CenterX, CenterY, CenterZ);
-                WallTransform.Scale = FVector3(Length, Height, 1.0f);
-
-                float Yaw = std::atan2(DZ, DX);
-                FVector3 Euler(0.0f, Yaw, 0.0f);
-                WallTransform.SetRotationFromEuler(Euler);
-
-                WallActor->SetTransform(WallTransform);
-                Scene->AddActor(WallActor);
-            }
-        }
-        else
-        {
-            // Portal between sectors: add upper and lower walls when heights differ
-            if (LineDef.BackSector >= 0 && LineDef.BackSector < static_cast<int>(Sectors.size()))
-            {
-                const FLevelSector &BackSector = Sectors[static_cast<size_t>(LineDef.BackSector)];
-
-                float FrontCeil = FrontSector.CeilingHeight;
-                float BackCeil = BackSector.CeilingHeight;
-
-                float UpperTop = FrontCeil > BackCeil ? FrontCeil : BackCeil;
-                float UpperBottom = FrontCeil > BackCeil ? BackCeil : FrontCeil;
-
-                if (UpperTop > UpperBottom + 0.001f)
-                {
-                    float CenterY = 0.5f * (UpperTop + UpperBottom);
-                    float Height = UpperTop - UpperBottom;
-
-                    const FLevelSector &HighSector = (FrontCeil > BackCeil) ? FrontSector : BackSector;
-                    std::string WallTexPath = "textures/" + HighSector.WallTexture;
-                    DTexture *WallTexture = Resources->LoadTexture(WallTexPath);
-
-                    if (WallTexture != 0)
-                    {
-                        AWallActor *WallActor = new AWallActor(QuadMesh, WallTexture, Shader);
-                        FTransform WallTransform;
-                        WallTransform.Position = FVector3(CenterX, CenterY, CenterZ);
-                        WallTransform.Scale = FVector3(Length, Height, 1.0f);
-
-                        float Yaw = std::atan2(DZ, DX);
-                        FVector3 Euler(0.0f, Yaw, 0.0f);
-                        WallTransform.SetRotationFromEuler(Euler);
-
-                        WallActor->SetTransform(WallTransform);
-                        Scene->AddActor(WallActor);
-                    }
-                }
-
-                float FrontFloor = FrontSector.FloorHeight;
-                float BackFloor = BackSector.FloorHeight;
-
-                float LowerTop = FrontFloor < BackFloor ? BackFloor : FrontFloor;
-                float LowerBottom = FrontFloor < BackFloor ? FrontFloor : BackFloor;
-
-                float LowerHeight = LowerTop - LowerBottom;
-
-                if (LowerHeight > 0.001f)
-                {
-                    float CenterY = 0.5f * (LowerTop + LowerBottom);
-                    float Height = LowerHeight;
-
-                    const FLevelSector &LowSector = (FrontFloor < BackFloor) ? FrontSector : BackSector;
-                    std::string WallTexPath = "textures/" + LowSector.WallTexture;
-                    DTexture *WallTexture = Resources->LoadTexture(WallTexPath);
-
-                    if (WallTexture != 0)
-                    {
-                        AWallActor *WallActor = new AWallActor(QuadMesh, WallTexture, Shader);
-                        FTransform WallTransform;
-                        WallTransform.Position = FVector3(CenterX, CenterY, CenterZ);
-                        WallTransform.Scale = FVector3(Length, Height, 1.0f);
-
-                        float Yaw = std::atan2(DZ, DX);
-                        FVector3 Euler(0.0f, Yaw, 0.0f);
-                        WallTransform.SetRotationFromEuler(Euler);
-
-                        WallActor->SetTransform(WallTransform);
-                        Scene->AddActor(WallActor);
-                    }
-                }
             }
         }
     }

@@ -14,6 +14,8 @@ public:
     void Use() const;
     void SetMat4(const char *Name, const float *Value) const;
     void SetInt(const char *Name, int Value) const;
+    void SetFloat(const char *Name, float Value) const;
+    void SetVec3(const char *Name, float X, float Y, float Z) const;
     void SetVec2(const char *Name, float X, float Y) const;
 
 private:

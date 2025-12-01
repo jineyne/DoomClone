@@ -15,6 +15,7 @@ add_executable(DoomCloneGame
     actors/CubeActor.cpp
     actors/DoorActor.cpp
     actors/KeyActor.cpp
+    actors/StaticMapActor.cpp
 )
 
 target_link_libraries(DoomCloneGame

@@ -1,9 +1,9 @@
 #pragma once
 
 #include "scene/Actor.h"
+#include "graphics/Material.h"
 
 class DMesh;
-class DTexture;
 class DShaderProgram;
 class DGameScene;
 
@@ -11,7 +11,7 @@ class AEnemy : public AActor
 {
 private:
     DMesh *Mesh;
-    DTexture *Texture;
+    DMaterial Material;
     DShaderProgram *Shader;
     DGameScene *GameScene;
     float MoveSpeed;

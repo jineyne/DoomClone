@@ -18,6 +18,7 @@ add_library(DoomCloneEngine STATIC
     graphics/GLContext.cpp
     graphics/Camera.cpp
     graphics/ShaderProgram.cpp
+    graphics/Material.cpp
     graphics/Mesh.cpp
     graphics/Texture.cpp
     graphics/Renderer.cpp

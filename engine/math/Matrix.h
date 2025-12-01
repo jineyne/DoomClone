@@ -80,6 +80,23 @@ public:
         return Result;
     }
 
+    static FMatrix4 Orthographic(float Left, float Right, float Bottom, float Top, float NearPlane, float FarPlane)
+    {
+        FMatrix4 Result;
+        std::memset(Result.M, 0, sizeof(Result.M));
+
+        Result.M[0] = 2.0f / (Right - Left);
+        Result.M[5] = 2.0f / (Top - Bottom);
+        Result.M[10] = -2.0f / (FarPlane - NearPlane);
+
+        Result.M[12] = -(Right + Left) / (Right - Left);
+        Result.M[13] = -(Top + Bottom) / (Top - Bottom);
+        Result.M[14] = -(FarPlane + NearPlane) / (FarPlane - NearPlane);
+        Result.M[15] = 1.0f;
+
+        return Result;
+    }
+
     static FMatrix4 FromQuaternion(const FQuat &Q)
     {
         FQuat N = FQuat::Normalize(Q);

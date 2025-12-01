@@ -1,9 +1,9 @@
 #pragma once
 
 #include "scene/Actor.h"
+#include "graphics/Material.h"
 
 class DMesh;
-class DTexture;
 class DShaderProgram;
 class DRenderer;
 struct FDoorState;
@@ -12,7 +12,7 @@ class ADoorActor : public AActor
 {
 private:
     DMesh *Mesh;
-    DTexture *Texture;
+    DMaterial Material;
     DShaderProgram *Shader;
     FDoorState *DoorState;
 
@@ -24,4 +24,3 @@ public:
     virtual void Update(double DeltaTime) override;
     virtual void SubmitRender(DRenderer *Renderer) override;
 };
-

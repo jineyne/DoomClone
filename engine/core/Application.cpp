@@ -84,6 +84,16 @@ bool DApplication::Initialize()
     }
 
     Renderer = new DRenderer();
+    {
+        FDirectionalLight DefaultLight;
+        DefaultLight.Direction = FVector3(-0.3f, -1.0f, -0.4f);
+        DefaultLight.Color = FVector3(1.0f, 1.0f, 1.0f);
+        DefaultLight.Intensity = 1.2f;
+        Renderer->SetDirectionalLight(DefaultLight);
+        Renderer->SetShadowParameters(0.0005f, 1.2f);
+        Renderer->SetShadowSlopeBias(0.0010f);
+        Renderer->SetShadowsEnabled(true);
+    }
 
     ResourceManager = new DResourceManager();
     if (!ResourceManager->Initialize())
@@ -245,6 +255,7 @@ void DApplication::RenderScene()
 
     FMatrix4 ViewProjection = Projection * View;
 
+    Renderer->SetCameraPosition(Camera->GetPosition());
     Renderer->SetViewProjection(ViewProjection);
 
     double DeltaTime = 0.0;
